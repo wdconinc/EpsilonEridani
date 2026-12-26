@@ -5,10 +5,11 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.TIntegration
+public import EpsilonEridani.QFT.Scattering.Diffractive.TIntegration
 public import EpsilonEridani.QFT.Scattering.Regge.Flux
-public import Mathlib.Analysis.Calculus.ParametricIntegral
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.WeightedMoments
+import EpsilonEridani.Mathematics.Topology.Algebra.Order.Field
+import Mathlib.Analysis.Calculus.ParametricIntegral
 
 /-!
 # The Regge flux integrated over the momentum transfer
@@ -17,19 +18,23 @@ The flux `f(ξ, t) = N R(t) ξ ^ (1 - 2 α(t))` of a trajectory `α` is, at fixe
 `2 α(t) - 1` of `1/ξ`. Its integral over a range `[tLo, tHi]` of momentum transfer superposes powers
 with different exponents. This file computes the resulting dependence on `ξ`.
 
-* The effective exponent of the integrated flux is the average of `2 α(t) - 1` over `t`, weighted by
-  the flux at that `ξ` (`effectiveExponent_tIntegrate_reggeFlux`). For a linear trajectory, where
-  the integrated flux does not vanish, it is `2 α₀ - 1 + 2 α' ⟨t⟩`, with `⟨t⟩` the flux-weighted
-  mean momentum transfer (`effectiveExponent_tIntegrate_reggeFlux_linearTrajectory`).
-* For a positive flux and an increasing trajectory it lies strictly between the values of
-  `2 α(t) - 1` at the ends of the range (`effectiveExponent_tIntegrate_reggeFlux_mem_Ioo`). In
-  particular a positive flux of a linear trajectory with `α' > 0`, integrated over a range in
-  `t ≤ 0`, has an effective exponent strictly below `2 α₀ - 1`
+* The effective exponent of the integrated flux is the integral over `t` of `2 α(t) - 1` times the
+  flux at that `ξ` divided by its integral (`effectiveExponent_tIntegrate_reggeFlux`). Where the
+  integrated flux does not vanish this is the flux-weighted average of `2 α(t) - 1`, and for a
+  linear trajectory it is `2 α₀ - 1 + 2 α' ⟨t⟩`, with `⟨t⟩` the flux-weighted mean momentum transfer
+  (`effectiveExponent_tIntegrate_reggeFlux_linearTrajectory`). Where the integrated flux vanishes
+  both sides are zero.
+* For a flux that is positive almost everywhere on the range and a strictly increasing trajectory
+  it lies strictly between the values of `2 α(t) - 1` at the ends of the range
+  (`effectiveExponent_tIntegrate_reggeFlux_mem_Ioo`). In particular such a flux of a linear
+  trajectory with `α' > 0`, integrated over a range in `t ≤ 0`, has an effective exponent strictly
+  below `2 α₀ - 1`
   (`effectiveExponent_tIntegrate_reggeFlux_linearTrajectory_lt`): the intercept cannot be read off
   the exponent of the integrated flux without a correction for `α'`.
-* The integrated flux is not itself a power: for a positive flux and a continuous trajectory that is
-  not constant on the range, it is not a multiple of a single power of `ξ` on any interval of
-  positive `ξ` (`not_exists_tIntegrate_reggeFlux_eq_const_mul_rpow`).
+* The integrated flux is not itself a power: for a flux that is positive almost everywhere on the
+  range and a continuous trajectory that is not constant there, it is not a multiple of a single
+  power of `ξ` on any interval of positive `ξ`
+  (`not_exists_tIntegrate_reggeFlux_eq_const_mul_rpow`).
 * For the exponential residue `e^{-B_R |t|}`, a linear trajectory and a range in `t ≤ 0`, the
   integrated flux and its effective exponent are computed in closed form where the slope
   `B_R + 2 α' log (1/ξ)` does not vanish (`tIntegrate_reggeFlux_expProfile`,
@@ -55,7 +60,7 @@ noncomputable section
 namespace EpsilonEridani.QFT.Scattering.Regge
 
 open Filter MeasureTheory Set Topology
-open EpsilonEridani.QFT.Scattering.DIS.Diffractive
+open EpsilonEridani.QFT.Scattering.Diffractive
 
 variable {N : ℝ} {R α : ℝ → ℝ} {ξ tLo tHi : ℝ}
 
@@ -113,8 +118,10 @@ theorem hasDerivAt_tIntegrate_reggeFlux (hR : IntegrableOn R (Icc tLo tHi))
 
 /-! ## The effective exponent -/
 
-/-- The effective exponent of the integrated flux is the flux-weighted average over `t` of the
-exponent `2 α(t) - 1` at fixed `t`. -/
+/-- The effective exponent of the integrated flux is the integral over `t` of the fixed-`t` exponent
+`2 α(t) - 1` times the flux as normalised by `tNormalize`. Where the integrated flux is non-zero the
+normalised flux integrates to one, and this is the flux-weighted average of `2 α(t) - 1`; where the
+integrated flux is zero, both sides are zero. -/
 theorem effectiveExponent_tIntegrate_reggeFlux (hR : IntegrableOn R (Icc tLo tHi))
     (hα : ContinuousOn α (Icc tLo tHi)) (hξ : 0 < ξ) :
     effectiveExponent (fun ξ => tIntegrate tLo tHi (reggeFlux N R α ξ)) ξ =
@@ -149,23 +156,38 @@ theorem effectiveExponent_tIntegrate_reggeFlux_linearTrajectory {α₀ α' : ℝ
   rw [tIntegrate_add (hψ.const_mul _) (htψ.const_mul _), tIntegrate_const_mul,
     tIntegrate_const_mul, hone, mul_one]
 
-/-- For a strictly increasing trajectory and a positive flux, the effective exponent of the
-integrated flux lies strictly between the fixed-`t` exponents at the two ends of the range. -/
+/-- For a strictly increasing trajectory and a flux with `N > 0` and `R > 0` almost everywhere on
+the range of `t`, the effective exponent of the integrated flux lies strictly between the fixed-`t`
+exponents at the two ends of the range. -/
 theorem effectiveExponent_tIntegrate_reggeFlux_mem_Ioo (hN : 0 < N)
-    (hR : IntegrableOn R (Icc tLo tHi)) (hR₀ : ∀ t ∈ Ioo tLo tHi, 0 < R t)
+    (hR : IntegrableOn R (Icc tLo tHi))
+    (hR₀ : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), 0 < R t)
     (hα : ContinuousOn α (Icc tLo tHi)) (hα' : StrictMonoOn α (Icc tLo tHi)) (h : tLo < tHi)
     (hξ : 0 < ξ) :
     effectiveExponent (fun ξ => tIntegrate tLo tHi (reggeFlux N R α ξ)) ξ ∈
       Ioo (2 * α tLo - 1) (2 * α tHi - 1) := by
   have hφ := integrableOn_reggeFlux (N := N) hR hα hξ
-  have hφ₀ : ∀ t ∈ Ioo tLo tHi, 0 < reggeFlux N R α ξ t := fun t ht =>
-    reggeFlux_pos hN (hR₀ t ht) hξ
+  have hφ₀ : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), 0 < reggeFlux N R α ξ t :=
+    hR₀.mono fun t ht => reggeFlux_pos hN ht hξ
   have hI := tIntegrate_pos hφ hφ₀ h
   have hψ : IntegrableOn (tNormalize tLo tHi (reggeFlux N R α ξ)) (Icc tLo tHi) :=
     integrableOn_tNormalize hφ
-  have hψ₀ : ∀ t ∈ Ioo tLo tHi, 0 < tNormalize tLo tHi (reggeFlux N R α ξ) t := fun t ht => by
+  -- almost every point of the range is interior, where the weight is positive
+  have hψ₀ : ∀ᵐ t ∂volume.restrict (Icc tLo tHi),
+      t ∈ Ioo tLo tHi ∧ 0 < tNormalize tLo tHi (reggeFlux N R α ξ) t := by
+    have hmem : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), t ∈ Ioo tLo tHi := by
+      rw [← restrict_Ioo_eq_restrict_Icc]
+      exact ae_restrict_mem measurableSet_Ioo
+    filter_upwards [hmem, hφ₀] with t ht hφt
     rw [tNormalize_apply]
-    exact div_pos (hφ₀ t ht) hI
+    exact ⟨ht, div_pos hφt hI⟩
+  have : (ae (volume.restrict (Icc tLo tHi))).NeBot := ae_restrict_neBot.2 (by simpa using h)
+  have hlt : ∀ {u v : ℝ → ℝ}, IntegrableOn u (Icc tLo tHi) → IntegrableOn v (Icc tLo tHi) →
+      (∀ᵐ t ∂volume.restrict (Icc tLo tHi), u t < v t) →
+      tIntegrate tLo tHi u < tIntegrate tLo tHi v := fun hu hv huv =>
+    tIntegrate_lt_tIntegrate hu hv (huv.mono fun _ ht => ht.le) fun heq =>
+      let ⟨_, ht, ht'⟩ := (huv.and heq).exists
+      ht.ne ht'
   have hαψ : IntegrableOn
       (fun t => (2 * α t - 1) * tNormalize tLo tHi (reggeFlux N R α ξ) t) (Icc tLo tHi) :=
     hψ.continuousOn_mul ((continuousOn_const.mul hα).sub continuousOn_const) isCompact_Icc
@@ -176,19 +198,20 @@ theorem effectiveExponent_tIntegrate_reggeFlux_mem_Ioo (hN : 0 < N)
   rw [effectiveExponent_tIntegrate_reggeFlux hR hα hξ]
   constructor
   · rw [← havg (2 * α tLo - 1)]
-    refine tIntegrate_lt_tIntegrate (hψ.const_mul _) hαψ (fun t ht => ?_) h
+    refine hlt (hψ.const_mul _) hαψ (hψ₀.mono fun t ⟨ht, hψt⟩ => ?_)
     have := hα' (left_mem_Icc.2 h.le) (Ioo_subset_Icc_self ht) ht.1
-    exact mul_lt_mul_of_pos_right (by linarith) (hψ₀ t ht)
+    exact mul_lt_mul_of_pos_right (by linarith) hψt
   · rw [← havg (2 * α tHi - 1)]
-    refine tIntegrate_lt_tIntegrate hαψ (hψ.const_mul _) (fun t ht => ?_) h
+    refine hlt hαψ (hψ.const_mul _) (hψ₀.mono fun t ⟨ht, hψt⟩ => ?_)
     have := hα' (Ioo_subset_Icc_self ht) (right_mem_Icc.2 h.le) ht.2
-    exact mul_lt_mul_of_pos_right (by linarith) (hψ₀ t ht)
+    exact mul_lt_mul_of_pos_right (by linarith) hψt
 
 /-- **The effective exponent of the `t`-integrated flux is not `2 α₀ - 1`.** For a linear
-trajectory with `α' > 0` and a positive flux, integrated over a range in `t ≤ 0`, it is strictly
-smaller, at every `ξ`. -/
+trajectory with `α' > 0` and a flux with `N > 0` and `R > 0` almost everywhere on the range of `t`,
+integrated over a range of positive length in `t ≤ 0`, it is strictly smaller, at every `ξ > 0`. -/
 theorem effectiveExponent_tIntegrate_reggeFlux_linearTrajectory_lt {α₀ α' : ℝ} (hN : 0 < N)
-    (hR : IntegrableOn R (Icc tLo tHi)) (hR₀ : ∀ t ∈ Ioo tLo tHi, 0 < R t) (hα' : 0 < α')
+    (hR : IntegrableOn R (Icc tLo tHi))
+    (hR₀ : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), 0 < R t) (hα' : 0 < α')
     (h : tLo < tHi) (hHi : tHi ≤ 0) (hξ : 0 < ξ) :
     effectiveExponent
         (fun ξ => tIntegrate tLo tHi (reggeFlux N R (linearTrajectory α₀ α') ξ)) ξ <
@@ -200,33 +223,19 @@ theorem effectiveExponent_tIntegrate_reggeFlux_linearTrajectory_lt {α₀ α' : 
   rw [linearTrajectory_apply_zero] at this
   linarith
 
-/-- A point `ξ` of an interval of positive numbers has a ratio `r < 1` for which `ξ`, `ξ r` and
-`ξ r²` all lie in the interval. -/
-private theorem exists_forall_mul_pow_mem_Ioo {a b : ℝ} (ha : 0 ≤ a) (hξ : ξ ∈ Ioo a b) :
-    ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∀ n ≤ 2, ξ * r ^ n ∈ Ioo a b := by
-  have hξ₀ : 0 < ξ := ha.trans_lt hξ.1
-  obtain ⟨c, hc, hc₁⟩ := exists_between ((div_lt_one hξ₀).2 hξ.1)
-  have hc₀ : 0 < c := (div_nonneg ha hξ₀.le).trans_lt hc
-  have hr₁ : √c < 1 := (Real.sqrt_lt' one_pos).2 (by simpa using hc₁)
-  have hr₂ : a < ξ * √c ^ 2 := by rwa [Real.sq_sqrt hc₀.le, ← div_lt_iff₀' hξ₀]
-  refine ⟨√c, Real.sqrt_pos.2 hc₀, hr₁, fun n hn => ⟨hr₂.trans_le ?_, ?_⟩⟩
-  · gcongr ξ * ?_
-    exact pow_le_pow_of_le_one (Real.sqrt_nonneg c) hr₁.le hn
-  · exact (mul_le_of_le_one_right hξ₀.le
-      (pow_le_one₀ (Real.sqrt_nonneg c) hr₁.le)).trans_lt hξ.2
-
-/-- For a positive flux (`N > 0`, and `R > 0` on the interior of the range of `t`) and a continuous
-trajectory that is not constant on the range of `t`, the integrated flux is not a multiple of a
-single power of `ξ` on any interval `a < ξ < b` with `0 ≤ a < b`. -/
+/-- For a flux with `N > 0` and `R > 0` almost everywhere on the range of `t`, and a continuous
+trajectory that is not constant on that range, the integrated flux is not a multiple of a single
+power of `ξ` on any interval `a < ξ < b` with `0 ≤ a < b`. -/
 theorem not_exists_tIntegrate_reggeFlux_eq_const_mul_rpow {a b : ℝ} (hN : 0 < N)
-    (hR : IntegrableOn R (Icc tLo tHi)) (hR₀ : ∀ t ∈ Ioo tLo tHi, 0 < R t)
+    (hR : IntegrableOn R (Icc tLo tHi))
+    (hR₀ : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), 0 < R t)
     (hα : ContinuousOn α (Icc tLo tHi)) (hα' : ∃ s ∈ Icc tLo tHi, ∃ t ∈ Icc tLo tHi, α s ≠ α t)
     (ha : 0 ≤ a) (hab : a < b) :
     ¬∃ C p : ℝ, ∀ ξ ∈ Ioo a b, tIntegrate tLo tHi (reggeFlux N R α ξ) = C * ξ ^ p := by
   rintro ⟨C, p, hCp⟩
   obtain ⟨ξ₀, hξ₀⟩ := nonempty_Ioo.2 hab
   have hξ₀' : 0 < ξ₀ := ha.trans_lt hξ₀.1
-  obtain ⟨r, hr₀, hr₁, hrange⟩ := exists_forall_mul_pow_mem_Ioo ha hξ₀
+  obtain ⟨r, ⟨hr₀, hr₁⟩, hrange⟩ := exists_mem_Ioo_forall_mul_pow_mem (Ioo_mem_nhds hξ₀.1 hξ₀.2) 2
   have hφ := integrableOn_reggeFlux (N := N) hR hα hξ₀'
   -- weighting the flux at `ξ₀` with the powers of `g = r ^ (1 - 2 α)` moves it to `ξ₀ r ^ n`, so
   -- for a pure power the moments of `g` are those of the constant `r ^ p`
@@ -243,11 +252,8 @@ theorem not_exists_tIntegrate_reggeFlux_eq_const_mul_rpow {a b : ℝ} (hN : 0 < 
     rw [hCp _ (hrange n hn), hCp _ hξ₀, Real.mul_rpow hξ₀'.le (pow_nonneg hr₀.le n),
       Real.rpow_pow_comm hr₀.le]
     ring
-  have hmem : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), t ∈ Ioo tLo tHi := by
-    rw [← restrict_Ioo_eq_restrict_Icc]
-    exact ae_restrict_mem measurableSet_Ioo
   have hae : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), r ^ (1 - 2 * α t) = r ^ p :=
-    ae_eq_const_of_integral_mul_eq (hmem.mono fun t ht => reggeFlux_pos hN (hR₀ t ht) hξ₀') hφ
+    ae_eq_const_of_integral_mul_eq (hR₀.mono fun t ht => reggeFlux_pos hN ht hξ₀') hφ
       (by simpa only [pow_one] using hint 1) (hint 2)
       (by simpa only [pow_one] using hmom 1 one_le_two) (hmom 2 le_rfl)
   obtain ⟨s, hs, t, ht, hst⟩ := hα'

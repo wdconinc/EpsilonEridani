@@ -6,6 +6,8 @@ Authors: Wouter Deconinck
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Set
+
 /-!
 
 # Integration over the momentum transfer `t`
@@ -63,7 +65,6 @@ noncomputable section
 namespace EpsilonEridani
 namespace QFT
 namespace Scattering
-namespace DIS
 namespace Diffractive
 
 open MeasureTheory Set
@@ -154,13 +155,12 @@ theorem tIntegrate_div_const (f : ℝ → ℝ) (c : ℝ) :
 theorem tIntegrate_nonneg (h : ∀ t ∈ Icc tLo tHi, 0 ≤ f t) : 0 ≤ tIntegrate tLo tHi f :=
   setIntegral_nonneg measurableSet_Icc h
 
-/-- A profile that is integrable on a range of positive length and positive on its interior has
-positive integral. -/
-theorem tIntegrate_pos (hf : IntegrableOn f (Icc tLo tHi)) (hpos : ∀ t ∈ Ioo tLo tHi, 0 < f t)
-    (h : tLo < tHi) : 0 < tIntegrate tLo tHi f := by
-  rw [tIntegrate_eq_intervalIntegral h.le]
-  exact intervalIntegral.intervalIntegral_pos_of_pos_on
-    ((intervalIntegrable_iff_integrableOn_Icc_of_le h.le).mpr hf) hpos h
+/-- A profile that is integrable on a range of positive length and positive almost everywhere there
+has positive integral. -/
+theorem tIntegrate_pos (hf : IntegrableOn f (Icc tLo tHi))
+    (hpos : ∀ᵐ t ∂volume.restrict (Icc tLo tHi), 0 < f t) (h : tLo < tHi) :
+    0 < tIntegrate tLo tHi f :=
+  TauCeti.setIntegral_pos_of_ae_pos (by simpa using h) hf hpos
 
 /-- Monotonicity in the profile. -/
 @[gcongr]
@@ -168,13 +168,13 @@ theorem tIntegrate_mono (hf : IntegrableOn f (Icc tLo tHi)) (hg : IntegrableOn g
     (h : ∀ t ∈ Icc tLo tHi, f t ≤ g t) : tIntegrate tLo tHi f ≤ tIntegrate tLo tHi g :=
   setIntegral_mono_on hf hg measurableSet_Icc h
 
-/-- Strict monotonicity in the profile, for profiles ordered strictly on the interior of a range of
-positive length. -/
+/-- Strict monotonicity in the profile, for profiles that are ordered almost everywhere on the range
+and not almost everywhere equal there. -/
 theorem tIntegrate_lt_tIntegrate (hf : IntegrableOn f (Icc tLo tHi))
-    (hg : IntegrableOn g (Icc tLo tHi)) (hfg : ∀ t ∈ Ioo tLo tHi, f t < g t) (h : tLo < tHi) :
-    tIntegrate tLo tHi f < tIntegrate tLo tHi g := by
-  rw [← sub_pos, ← tIntegrate_sub hg hf]
-  exact tIntegrate_pos (hg.sub hf) (fun t ht => sub_pos.2 (hfg t ht)) h
+    (hg : IntegrableOn g (Icc tLo tHi)) (hle : f ≤ᵐ[volume.restrict (Icc tLo tHi)] g)
+    (hne : ¬f =ᵐ[volume.restrict (Icc tLo tHi)] g) :
+    tIntegrate tLo tHi f < tIntegrate tLo tHi g :=
+  (integral_mono_ae hf hg hle).lt_of_ne (mt (integral_eq_iff_of_ae_le hf hg hle).1 hne)
 
 /-- Monotonicity in the range, for a non-negative profile. -/
 @[gcongr]
@@ -226,7 +226,7 @@ theorem expProfile_apply_zero (B : ℝ) : expProfile B 0 = 1 := by
 
 theorem tIntegrate_expProfile_pos (B : ℝ) (h : tLo < tHi) :
     0 < tIntegrate tLo tHi (expProfile B) :=
-  tIntegrate_pos (continuous_expProfile B).integrableOn_Icc (fun t _ => expProfile_pos B t) h
+  tIntegrate_pos (continuous_expProfile B).integrableOn_Icc (.of_forall (expProfile_pos B)) h
 
 /-- The closed form of the integral of the exponential profile over a range in `t ≤ 0`. -/
 theorem tIntegrate_expProfile (hB : B ≠ 0) (h : tLo ≤ tHi) (hHi : tHi ≤ 0) :
@@ -497,7 +497,6 @@ theorem const_eq_and_slope_eq_of_expProfile_of_tIntegrate_eq {A A' B' a b s : �
     (hf.mono subset_union_left) (hg.mono subset_union_left) h₁, rfl⟩
 
 end Diffractive
-end DIS
 end Scattering
 end QFT
 end EpsilonEridani

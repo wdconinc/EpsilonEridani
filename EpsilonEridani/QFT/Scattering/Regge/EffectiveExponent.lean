@@ -5,7 +5,6 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -14,14 +13,16 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
 The dependence of a diffractive cross section on the momentum loss `ξ` of the target is reported as
 a power of `1/ξ`. A function that is not an exact power still has a local exponent at each `ξ`: the
-derivative of its logarithm with respect to `log (1/ξ)`. This file defines it as
-`effectiveExponent f ξ = -(ξ f'(ξ) / f(ξ))`, and proves that
+derivative of its logarithm with respect to `log (1/ξ)`, where the function is differentiable and
+does not vanish. This file defines it as `effectiveExponent f ξ = -(ξ f'(ξ) / f(ξ))`, which by the
+conventions for `deriv` and division is zero where `f` vanishes or is not differentiable, and proves
+that
 
 * the exact power `(1/ξ) ^ p` has effective exponent `p` at every `ξ > 0`
   (`effectiveExponent_inv_rpow`);
-* it is the derivative of `L ↦ log f(e^{-L})` at `L = log (1/ξ)`
-  (`hasDerivAt_log_comp_exp_neg`);
-* a constant factor does not change it (`effectiveExponent_const_mul`,
+* where `f` is differentiable and non-zero at `ξ > 0`, it is the derivative of `L ↦ log f(e^{-L})`
+  at `L = log (1/ξ)` (`hasDerivAt_log_comp_exp_neg`);
+* a non-zero constant factor does not change it (`effectiveExponent_const_mul`,
   `effectiveExponent_mul_const`).
 -/
 
@@ -33,8 +34,10 @@ open Filter Topology
 
 namespace EpsilonEridani.QFT.Scattering.Regge
 
-/-- The effective exponent of `f` at `ξ`, as a power of `1/ξ`: the logarithmic derivative of `f`
-with respect to `log (1/ξ)`, which is `-(ξ f'(ξ) / f(ξ))`. -/
+/-- The effective exponent of `f` at `ξ`, as a power of `1/ξ`: the number `-(ξ f'(ξ) / f(ξ))`. Where
+`f` is differentiable and non-zero at `ξ > 0`, it is the logarithmic derivative of `f` with respect
+to `log (1/ξ)` (`hasDerivAt_log_comp_exp_neg`); where `f` vanishes or is not differentiable, it is
+zero. -/
 def effectiveExponent (f : ℝ → ℝ) (ξ : ℝ) : ℝ :=
   -(ξ * logDeriv f ξ)
 
@@ -58,17 +61,20 @@ theorem effectiveExponent_congr (h : f =ᶠ[𝓝 ξ] g) :
 theorem effectiveExponent_const (c ξ : ℝ) : effectiveExponent (fun _ => c) ξ = 0 := by
   simp [effectiveExponent_def]
 
+/-- A non-zero constant factor on the left does not change the effective exponent. -/
 @[simp]
 theorem effectiveExponent_const_mul {c : ℝ} (hc : c ≠ 0) (f : ℝ → ℝ) (ξ : ℝ) :
     effectiveExponent (fun ξ => c * f ξ) ξ = effectiveExponent f ξ := by
   rw [effectiveExponent_def, logDeriv_const_mul ξ c hc, ← effectiveExponent_def]
 
+/-- A non-zero constant factor on the right does not change the effective exponent. -/
 @[simp]
 theorem effectiveExponent_mul_const {c : ℝ} (hc : c ≠ 0) (f : ℝ → ℝ) (ξ : ℝ) :
     effectiveExponent (fun ξ => f ξ * c) ξ = effectiveExponent f ξ := by
   simp only [mul_comm _ c, effectiveExponent_const_mul hc]
 
-/-- The effective exponent of a product is the sum of the effective exponents. -/
+/-- The effective exponent of a product is the sum of the effective exponents, where both factors
+are differentiable and non-zero. -/
 theorem effectiveExponent_mul (hf : f ξ ≠ 0) (hg : g ξ ≠ 0) (hdf : DifferentiableAt ℝ f ξ)
     (hdg : DifferentiableAt ℝ g ξ) :
     effectiveExponent (fun ξ => f ξ * g ξ) ξ = effectiveExponent f ξ + effectiveExponent g ξ := by
@@ -92,8 +98,8 @@ theorem effectiveExponent_inv_rpow (hξ : 0 < ξ) (p : ℝ) :
     rw [Real.inv_rpow hx.le, Real.rpow_neg hx.le]
   rw [effectiveExponent_congr h, effectiveExponent_rpow hξ, neg_neg]
 
-/-- The effective exponent of `f` at `ξ > 0` is the derivative of `log f` with respect to
-`L = log (1/ξ)`. -/
+/-- Where `f` is differentiable and non-zero at `ξ > 0`, its effective exponent is the derivative of
+`log f` with respect to `L = log (1/ξ)`. -/
 theorem hasDerivAt_log_comp_exp_neg (hξ : 0 < ξ) (hf : DifferentiableAt ℝ f ξ) (h₀ : f ξ ≠ 0) :
     HasDerivAt (fun L => Real.log (f (Real.exp (-L)))) (effectiveExponent f ξ) (Real.log ξ⁻¹) := by
   have hexp : Real.exp (-Real.log ξ⁻¹) = ξ := by rw [Real.log_inv, neg_neg, Real.exp_log hξ]

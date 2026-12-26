@@ -6,7 +6,7 @@ Authors: witeg4
 module
 
 public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.CrossSection
-public import EpsilonEridani.QFT.Scattering.DIS.Diffractive.TIntegration
+public import EpsilonEridani.QFT.Scattering.Diffractive.TIntegration
 
 /-!
 # Momentum-transfer integrated diffractive structure functions
@@ -36,6 +36,7 @@ noncomputable section
 namespace EpsilonEridani.QFT.Scattering.DIS.Diffractive
 
 open MeasureTheory Set
+open _root_.EpsilonEridani.QFT.Scattering.Diffractive
 open _root_.EpsilonEridani.QFT.Scattering.DIS.Kinematics (Bilin DisKinematics)
 open Tensors (HadronicTensorDensity)
 open Tensors.Hadronic (Assumptions IsLorentzCovariant SpectatorAssumptions pTransverse

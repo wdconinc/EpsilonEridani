@@ -56,10 +56,11 @@ namespace EpsilonEridani.QFT.Scattering.Regge
 def linearTrajectory (α₀ α' t : ℝ) : ℝ :=
   α₀ + α' * t
 
+/-- The value of the linear trajectory at `t`. -/
+@[simp]
 theorem linearTrajectory_apply (α₀ α' t : ℝ) : linearTrajectory α₀ α' t = α₀ + α' * t := (rfl)
 
 /-- The intercept is the value of the trajectory at `t = 0`. -/
-@[simp]
 theorem linearTrajectory_apply_zero (α₀ α' : ℝ) : linearTrajectory α₀ α' 0 = α₀ := by
   simp [linearTrajectory_apply]
 
@@ -114,6 +115,7 @@ theorem reggeFlux_eq_mul_inv_rpow (hξ : 0 ≤ ξ) :
     reggeFlux N R α ξ t = N * R t * ξ⁻¹ ^ (2 * α t - 1) := by
   rw [reggeFlux_def, Real.inv_rpow hξ, ← Real.rpow_neg hξ, neg_sub]
 
+/-- The flux at `ξ > 0` is positive when the normalisation and the residue at `t` are. -/
 theorem reggeFlux_pos (hN : 0 < N) (hR : 0 < R t) (hξ : 0 < ξ) : 0 < reggeFlux N R α ξ t := by
   rw [reggeFlux_def]
   positivity
