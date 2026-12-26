@@ -300,6 +300,10 @@ lemma skewness_eq_div :
   simp only [skewness_def, minkowskiProduct_n_avgMomentum_eq, delta_def, map_sub, neg_sub,
     mul_div_cancel₀ _ (two_ne_zero (α := ℝ))]
 
+/-- Forward kinematics have zero skewness. -/
+lemma skewness_eq_zero_of_p_eq_pPrime (h : K.p = K.pPrime) : K.skewness = 0 := by
+  rw [skewness_eq_div, h, sub_self, zero_div]
+
 /-- The incoming plus-momentum is `p⁺ = (1 + ξ) P⁺`. -/
 lemma minkowskiProduct_n_p_eq : ⟪K.n, K.p⟫ₘ = (1 + K.skewness) * ⟪K.n, K.avgMomentum⟫ₘ := by
   have h : ⟪K.n, K.p⟫ₘ + ⟪K.n, K.pPrime⟫ₘ ≠ 0 :=

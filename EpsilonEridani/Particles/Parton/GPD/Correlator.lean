@@ -816,9 +816,7 @@ integrable. -/
 theorem integrable_quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime
     (h : Integrable (quarkLightConeProfile W ρ ψ A f K (w.cast hp) u)) :
     Integrable (quarkLightConeProfile W ρ ψ (chiralAdjoint A) f K (u.cast hp) w) :=
-  (integrable_quarkLightConeProfile_swap W ρ ψ A f K (w.cast hp) u h).congr
-    (.of_forall fun s => by
-      rw [quarkLightConeProfile_swap, quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime])
+  h.of_eq_conj_neg (quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime W ρ ψ A f K u w hp)
 
 /-- In a forward matrix element, taking the spin adjoint and exchanging the two states conjugates
 the correlator. -/
@@ -826,10 +824,9 @@ theorem regularQuarkCorrelator_chiralAdjoint_of_p_eq_pPrime
     (h : Integrable (quarkLightConeProfile W ρ ψ A f K (w.cast hp) u)) (x : ℝ) :
     regularQuarkCorrelator W ρ ψ (chiralAdjoint A) f K (u.cast hp) w
         (integrable_quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime W ρ ψ A f K u w hp h) x =
-      conj (regularQuarkCorrelator W ρ ψ A f K (w.cast hp) u h x) := by
-  rw [← regularQuarkCorrelator_swap]
-  simp only [regularQuarkCorrelator_eq_integral, quarkLightConeProfile_swap,
-    quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime]
+      conj (regularQuarkCorrelator W ρ ψ A f K (w.cast hp) u h x) :=
+  momentumFractionFourier_eq_conj_of_eq_conj_neg
+    (quarkLightConeProfile_chiralAdjoint_of_p_eq_pPrime W ρ ψ A f K u w hp) x
 
 /-- In a forward matrix element, taking the spin adjoint and exchanging the two states conjugates
 the tempered correlator paired with the conjugated test function. -/

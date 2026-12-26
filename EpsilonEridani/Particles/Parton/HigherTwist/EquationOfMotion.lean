@@ -92,13 +92,13 @@ the good component of the quark field at `b`. -/
 def quarkBilocalTransverseDirac (a b : Lorentz.Vector) (v u : H) : ℂ :=
   Complex.I * ∑ μ : Fin 1 ⊕ Fin 3, quarkBilocalCovariantDeriv W ρ ψ
     (A * (gammaMatrix (L.transverseProj (basis μ)) * gammaMatrix L.nMinus)) f
-    (L.transverseProj (minkowskiMatrix μ μ • basis μ)) a b v u
+    (L.transverseProj (minkowskiMatrix μ μ • basis μ)) a b v u 1
 
 theorem quarkBilocalTransverseDirac_def (a b : Lorentz.Vector) (v u : H) :
     quarkBilocalTransverseDirac L W ρ ψ A f a b v u =
       Complex.I * ∑ μ : Fin 1 ⊕ Fin 3, quarkBilocalCovariantDeriv W ρ ψ
         (A * (gammaMatrix (L.transverseProj (basis μ)) * gammaMatrix L.nMinus)) f
-        (L.transverseProj (minkowskiMatrix μ μ • basis μ)) a b v u := (rfl)
+        (L.transverseProj (minkowskiMatrix μ μ • basis μ)) a b v u 1 := (rfl)
 
 /-- The transverse Dirac bilocal is additive in the spin insertion, for a quark field whose
 transport to `b` is differentiable at `b` along the transverse directions. -/
@@ -161,7 +161,7 @@ private theorem sum_inner_badComponentSource (a b : Lorentz.Vector) (v u : H) :
         m * quarkBilocal W ρ ψ (A * gammaMatrix L.nMinus) f a b v u) := by
   -- Keep explicit proofs of composition rewrites so the kernel need not reduce gamma matrices.
   simp -implicitDefEqProofs only [badComponentSource_apply, quarkBilocalTransverseDirac_def,
-    quarkBilocalCovariantDeriv_def, quarkBilocal_def, quarkBilocalOfLink_def,
+    quarkBilocalCovariantDeriv_def, Function.iterate_one, quarkBilocal_def, quarkBilocalOfLink_def,
     quarkBilocalOfOperator_def, QuarkSpinor.endLift_apply, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv, map_smul, map_add, map_sum, inner_smul_right,
     inner_add_right, inner_sum, Module.End.mul_eq_comp, LinearMap.comp_assoc]
@@ -204,7 +204,7 @@ theorem quarkBilocalTransverseDirac_translate {p p' : Lorentz.Vector}
   congr 1
   rw [Finset.mul_sum]
   exact Finset.sum_congr rfl fun μ _ =>
-    quarkBilocalCovariantDeriv_translate W ρ ψ _ f v u _ a b c hlink hbra hket
+    quarkBilocalCovariantDeriv_translate W ρ ψ _ f v u _ a b c 1 hlink hbra hket
 
 variable (K : OffForwardKinematics 3 M)
   (v : MomentumEigenstate T K.pPrime) (u : MomentumEigenstate T K.p)
@@ -575,9 +575,6 @@ theorem mul_regularQuarkCorrelator_eq_add_conj_of_p_eq_pPrime
         conj (regularTransverseDiracCorrelator L W ρ ψ A f K (u.cast hp) v hDuv x +
           m * regularQuarkCorrelator W ρ ψ (A * gammaMatrix L.nMinus) f K (u.cast hp) v
             hmuv x)) := by
-  have hξ : K.skewness = 0 := by
-    rw [K.skewness_def, K.delta_eq_zero_iff.2 hp]
-    simp
   have hvu' := add_skewness_mul_regularQuarkCorrelator_mul_badProjector hW
     (by simpa only [MomentumEigenstate.val_cast] using hv) hu hn hEu hvu hDvu hmvu x
   have huv' := congrArg conj (add_skewness_mul_regularQuarkCorrelator_mul_badProjector hW
@@ -588,7 +585,7 @@ theorem mul_regularQuarkCorrelator_eq_add_conj_of_p_eq_pPrime
         conj (regularQuarkCorrelator W ρ ψ (A * L.badProjector) f K (u.cast hp) v huv x) := by
     rw [← regularQuarkCorrelator_chiralAdjoint_of_p_eq_pPrime, ← regularQuarkCorrelator_add_spin]
     simp only [hA, ← mul_add, L.badProjector_add_goodProjector, mul_one]
-  rw [hξ, Complex.ofReal_zero, add_zero] at hvu' huv'
+  rw [K.skewness_eq_zero_of_p_eq_pPrime hp, Complex.ofReal_zero, add_zero] at hvu' huv'
   rw [map_mul, map_mul, Complex.conj_ofReal, map_inv₀, map_ofNat] at huv'
   rw [hsum, mul_add, hvu', huv', ← mul_add]
 
