@@ -117,7 +117,7 @@ jobs:
     if: ${{ vars.CI_REVIEW_ENABLED == 'true' && needs.resolve.outputs.pr != '' }}
     # Pinned to a EpsilonEridaniReview commit; bump deliberately (an unpinned @main lets an upstream change
     # break every contributor's review at once, and this workflow inherits EpsilonEridani's secrets).
-    uses: eic/EpsilonEridaniReview/.github/workflows/review.yml@77d1f6ad8efbc7fc26196bbf61841d2dfe7a45f0
+    uses: eic/EpsilonEridaniReview/.github/workflows/review.yml@9cd55c2e889e72c75bd8c8f89b663779241bf52e
     with:
       pr: ${{ needs.resolve.outputs.pr }}
       trigger: ${{ github.event_name }}

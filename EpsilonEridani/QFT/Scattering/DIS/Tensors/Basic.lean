@@ -454,6 +454,12 @@ lemma apply_p_eq_apply_pTransverse {g : Bilin V} {K : DisKinematics V} {W : Bili
   rw [hp, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hleft, smul_zero,
     add_zero]
 
+/-- A form conserved in both slots takes the same value on the pair `(p_T, p_T)` as on `(p, p)`. -/
+lemma apply_pTransverse_pTransverse_eq_apply_p_p {g : Bilin V} {K : DisKinematics V}
+    {W : Bilin V} (hleft : ∀ v, W K.q v = 0) (hright : ∀ v, W v K.q = 0) :
+    W (pTransverse g K) (pTransverse g K) = W K.p K.p := by
+  simp [pTransverse_eq_sub_smul, hleft, hright]
+
 /-- The transverse hadron momentum lies in the plane of `p` and `q`. -/
 lemma pTransverse_mem_span_pair (g : Bilin V) (K : DisKinematics V) :
     pTransverse g K ∈ Submodule.span ℝ {K.p, K.q} :=

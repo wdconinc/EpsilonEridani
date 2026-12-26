@@ -81,7 +81,7 @@ jobs:
       group: pr-labels-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number }}
       cancel-in-progress: false
     steps:
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v2.2.1; v1 ignores permission-* inputs
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0; v1 ignores permission-* inputs
         id: app-token
         with:
           client-id: ${{ secrets.APP_CLIENT_ID }}
@@ -135,7 +135,7 @@ jobs:
     outputs:
       pr: ${{ steps.r.outputs.pr }}
     steps:
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v2.2.1; v1 ignores permission-* inputs
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0; v1 ignores permission-* inputs
         id: app-token
         with:
           client-id: ${{ secrets.APP_CLIENT_ID }}
@@ -189,7 +189,7 @@ jobs:
       group: pr-labels-${{ needs.resolve.outputs.pr }}
       cancel-in-progress: false
     steps:
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v2.2.1; v1 ignores permission-* inputs
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0; v1 ignores permission-* inputs
         id: app-token
         with:
           client-id: ${{ secrets.APP_CLIENT_ID }}
@@ -239,7 +239,7 @@ jobs:
       group: pr-labels-sweep
       cancel-in-progress: false
     steps:
-      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v2.2.1; v1 ignores permission-* inputs
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0; v1 ignores permission-* inputs
         id: app-token
         with:
           client-id: ${{ secrets.APP_CLIENT_ID }}

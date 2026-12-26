@@ -7,10 +7,10 @@ module
 
 public import Physlib.Relativity.LorentzGroup.Boosts.Apply
 public import Physlib.Relativity.Tensors.RealTensor.Velocity.Basic
-public import PhyslibAlpha.Relativity.Poincare.Causality
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 public import EpsilonEridani.Relativity.LorentzGroup.RotationsExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
+import EpsilonEridani.Relativity.Poincare.CausalityExtensions
 
 /-!
 # The mass shell and the Lorentz map on it
@@ -31,10 +31,11 @@ Lorentz transformation `Λ` moves the point `(E(p), p)` to another point of the 
   through the map (`onShellMomentum_massShellMap_of_timeComponent_nonneg`), the maps compose
   (`massShellMap_mul_of_timeComponent_nonneg`) and `Λ⁻¹` undoes `Λ`
   (`massShellMap_inv_massShellMap_of_timeComponent_nonneg`). Every orthochronous `Λ` — every
-  element of the restricted group in particular — keeps the energy non-negative
-  (`timeComponent_smul_onShellMomentum_nonneg`), so for it these hold without side condition
-  (`onShellMomentum_massShellMap_of_isOrthochronous`, `massShellMap_mul_of_isOrthochronous`,
-  `massShellMap_inv_massShellMap_of_isOrthochronous`).
+  element of the restricted group in particular — takes each nonnegative-energy mass shell to
+  itself (`onShell_smul_of_isOrthochronous`) and keeps the energy of an on-shell momentum
+  non-negative (`timeComponent_smul_onShellMomentum_nonneg`), so for it these hold without
+  side condition (`onShellMomentum_massShellMap_of_isOrthochronous`,
+  `massShellMap_mul_of_isOrthochronous`, `massShellMap_inv_massShellMap_of_isOrthochronous`).
 * A boost along the coordinate axis `i` with velocity `β` sends `pᵢ` to `γ (pᵢ - β E)`, fixes the
   other components, and sends the energy to `E' = γ (E - β pᵢ)`
   (`onShellEnergy_massShellMap_boost`), which is non-negative
@@ -42,8 +43,9 @@ Lorentz transformation `Λ` moves the point `(E(p), p)` to another point of the 
   lemma). The boost with velocity `-β` undoes it (`massShellMap_boost_neg_boost`).
 * A Lorentz transformation `Λ` with time-time entry `1` — a rotation or a spatial reflection —
   acts on spatial momenta, independently of the mass, as the linear isometry equivalence
-  `LorentzGroup.spatialLinearIsometryEquiv hΛ` (`massShellMap_eq_spatialLinearIsometryEquiv`),
-  and leaves the energy unchanged (`onShellEnergy_massShellMap_of_timeComponent_eq_one`).
+  `LorentzGroup.spatialLinearIsometryEquiv hΛ` (`massShellMap_eq_spatialLinearIsometryEquiv`,
+  `smul_onShellMomentum_of_timeComponent_eq_one`), and leaves the energy unchanged
+  (`onShellEnergy_massShellMap_of_timeComponent_eq_one`).
 
 The invariant measure on the shell is in
 `EpsilonEridani.QFT.Scattering.Kinematics.PhaseSpace.Basic`.
@@ -229,15 +231,22 @@ theorem massShellMap_apply (Λ : LorentzGroup d) (m : ℝ) (p : EuclideanSpace �
   simp [massShellMap, Lorentz.Vector.smul_eq_sum, Fintype.sum_sum_type,
     onShellMomentum_apply_inr m p]
 
+/-- An orthochronous Lorentz transformation takes a vector on the nonnegative-energy mass shell
+of mass `m` to another one: the Minkowski square of the image is again `m ^ 2` and its time
+component is again nonnegative. -/
+theorem onShell_smul_of_isOrthochronous {Λ : LorentzGroup d} (hΛ : IsOrthochronous Λ) {m : ℝ}
+    {v : Lorentz.Vector d} (hv : ⟪v, v⟫ₘ = m ^ 2) (h0 : 0 ≤ v.timeComponent) :
+    ⟪Λ • v, Λ • v⟫ₘ = m ^ 2 ∧ 0 ≤ (Λ • v).timeComponent :=
+  ⟨by rw [Lorentz.Vector.minkowskiProduct_invariant, hv],
+    Lorentz.Vector.timeComponent_smul_nonneg_of_isOrthochronous_of_causallyFollows_zero hΛ
+      (Lorentz.Vector.causallyFollows_zero_iff.2 ⟨(sq_nonneg m).trans hv.ge, h0⟩)⟩
+
 /-- An orthochronous Lorentz transformation keeps the energy of an on-shell momentum
 non-negative. -/
 theorem timeComponent_smul_onShellMomentum_nonneg {Λ : LorentzGroup d} (hΛ : IsOrthochronous Λ)
     (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
-    0 ≤ (Λ • onShellMomentum m p).timeComponent := by
-  -- `Λ` preserves the closed future light cone, which contains `(E(p), p)`
-  exact (Lorentz.Vector.causallyFollows_zero_iff.1 (PoincareGroup.causallyFollows_zero_smul hΛ
-    (Lorentz.Vector.causallyFollows_zero_iff.2
-      ⟨by simp [sq_nonneg], by simp [onShellEnergy_nonneg]⟩))).2
+    0 ≤ (Λ • onShellMomentum m p).timeComponent :=
+  (onShell_smul_of_isOrthochronous (m := m) hΛ (by simp) (by simp [onShellEnergy_nonneg])).2
 
 /-- When `Λ` keeps the energy of `(E(p), p)` non-negative, `massShellMap` is the Lorentz
 action on the shell: `Λ` sends `(E(p), p)` to the on-shell four-momentum of
@@ -368,6 +377,14 @@ theorem massShellMap_eq_spatialLinearIsometryEquiv {Λ : LorentzGroup d}
     massShellMap Λ m = spatialLinearIsometryEquiv hΛ := by
   funext p
   rw [massShellMap_def, spatialPart_smul_of_timeComponent_eq_one hΛ, spatialPart_onShellMomentum]
+
+/-- A Lorentz transformation with time-time entry `1` — a rotation or a spatial reflection —
+takes the on-shell four-momentum of `p` to that of the rotated or reflected `p`. -/
+theorem smul_onShellMomentum_of_timeComponent_eq_one {Λ : LorentzGroup d}
+    (hΛ : Λ.val (Sum.inl 0) (Sum.inl 0) = 1) (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
+    Λ • onShellMomentum m p = onShellMomentum m (spatialLinearIsometryEquiv hΛ p) := by
+  rw [← onShellMomentum_massShellMap_of_isOrthochronous
+      ((isOrthochronous_iff_ge_one Λ).2 hΛ.ge), massShellMap_eq_spatialLinearIsometryEquiv hΛ]
 
 /-- A Lorentz transformation with time-time entry `1` — a rotation or a spatial reflection —
 preserves the size of the spatial momentum. -/

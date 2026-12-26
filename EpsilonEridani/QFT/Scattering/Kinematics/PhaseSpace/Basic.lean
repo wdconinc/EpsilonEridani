@@ -11,6 +11,8 @@ import TauCeti.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.MeasureTheory.Measure.WithDensity
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MassShell
+import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.ContinuousAction
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Measurable
 
 /-!
 # The Lorentz-invariant one-body phase-space measure
@@ -401,12 +403,10 @@ theorem lintegral_massShellMeasure (m : ℝ) (f : Lorentz.Vector d → ℝ≥0�
 @[simp]
 theorem map_spatialPart_massShellMeasure (m : ℝ) :
     (massShellMeasure (d := d) m).map Lorentz.Vector.spatialPart = oneBodyMeasure m := by
-  have hsp : Measurable (Lorentz.Vector.spatialPart : Lorentz.Vector d → _) := by
-    rw [← funext (@Lorentz.Vector.spatialCLM_apply d)]
-    exact (Lorentz.Vector.spatialCLM d).continuous.measurable
   have hcomp : Lorentz.Vector.spatialPart ∘ onShellMomentum (d := d) m = id :=
     funext (spatialPart_onShellMomentum m)
-  rw [massShellMeasure_def, Measure.map_map hsp (continuous_onShellMomentum m).measurable,
+  rw [massShellMeasure_def, Measure.map_map Lorentz.Vector.measurable_spatialPart
+    (continuous_onShellMomentum m).measurable,
     hcomp, Measure.map_id]
 
 /-- The mass-shell measure on four-momenta is invariant under every orthochronous Lorentz
@@ -414,13 +414,10 @@ transformation, in particular every member of the restricted Lorentz group. -/
 theorem measurePreserving_smul_massShellMeasure_of_isOrthochronous {Λ : LorentzGroup d}
     (hΛ : IsOrthochronous Λ) (m : ℝ) :
     MeasurePreserving (fun v : Lorentz.Vector d => Λ • v) (massShellMeasure m)
-      (massShellMeasure m) := by
-  have hmeas : Measurable (fun v : Lorentz.Vector d => Λ • v) := by
-    rw [← funext (Lorentz.Vector.actionCLM_apply Λ)]
-    exact (Lorentz.Vector.actionCLM Λ).continuous.measurable
-  exact (measurePreserving_onShellMomentum m).of_semiconj
+      (massShellMeasure m) :=
+  (measurePreserving_onShellMomentum m).of_semiconj
     (measurePreserving_massShellMap_of_isOrthochronous hΛ m)
-    (onShellMomentum_massShellMap_of_isOrthochronous hΛ m) hmeas
+    (onShellMomentum_massShellMap_of_isOrthochronous hΛ m) (measurable_const_smul Λ)
 
 end PhaseSpace
 end Kinematics

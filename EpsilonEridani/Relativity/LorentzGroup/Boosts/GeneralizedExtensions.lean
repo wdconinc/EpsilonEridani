@@ -15,10 +15,15 @@ import Physlib.Relativity.Causality.TimeLike
 
 * A time-like vector `P` of positive energy is brought to rest by a restricted Lorentz
   transformation (`LorentzGroup.exists_mem_restricted_spatialPart_smul_eq_zero`), namely the
-  generalised boost `generalizedBoost u 0` taking its velocity `u = P / √(P²)` to rest, which maps
+  generalised boost `generalizedBoost u 0` taking its velocity `u = P / √(P²)`
+  (`Lorentz.Vector.velocity`) to rest, which maps
   `u` to the rest velocity `0` (Physlib's `generalizedBoost_apply_fst`), whose spatial part
   vanishes (`Lorentz.Velocity.zero_spatialPart`). This is how an elastic transition is brought to
   its Breit frame.
+* Conversely `generalizedBoost 0 u` takes the rest vector `(√(P²), 0)` to `P`
+  (`LorentzGroup.generalizedBoost_zero_velocity_smul`).
+* The action of `generalizedBoost u v` is measurable jointly in the two velocities and the vector
+  acted on (`Measurable.generalizedBoost_smul`).
 * A spacelike vector can be brought to an equal-time frame by a restricted Lorentz
   transformation (`LorentzGroup.exists_mem_restricted_timeComponent_smul_eq_zero_iff`).
   The only other vector admitting such a frame is the zero vector.
@@ -35,20 +40,28 @@ transformation `Λ`: `Λ P` has no spatial part. -/
 lemma exists_mem_restricted_spatialPart_smul_eq_zero {d : ℕ} {P : Vector d}
     (hPP : 0 < ⟪P, P⟫ₘ) (hP0 : 0 < P.timeComponent) :
     ∃ Λ ∈ restricted d, (Λ • P).spatialPart = 0 := by
-  -- `Λ` is the generalised boost taking the velocity `u = P / m`, `m = √(P²)`, to rest
-  set m := √⟪P, P⟫ₘ with hm
-  have hm0 : 0 < m := Real.sqrt_pos.mpr hPP
-  have hu : m⁻¹ • P ∈ Velocity d := by
-    refine Velocity.mem_iff.mpr ⟨?_, ?_⟩
-    · rw [minkowskiProduct_smul_self, inv_pow, hm, Real.sq_sqrt hPP.le, inv_mul_cancel₀ hPP.ne']
-    · simp only [apply_smul]
-      exact mul_pos (inv_pos.mpr hm0) hP0
-  obtain ⟨u, hu1⟩ : ∃ u : Velocity d, u.val = m⁻¹ • P := ⟨⟨m⁻¹ • P, hu⟩, rfl⟩
-  have hP : P = m • u.val := by
-    rw [hu1, smul_smul, mul_inv_cancel₀ hm0.ne', one_smul]
-  refine ⟨generalizedBoost u 0, generalizedBoost_mem_restricted u 0, ?_⟩
-  rw [hP, smul_comm (generalizedBoost u 0) m u.val, spatialPart_smul, generalizedBoost_apply_fst,
-    Velocity.zero_spatialPart, _root_.smul_zero]
+  refine ⟨generalizedBoost P.velocity 0, generalizedBoost_mem_restricted _ 0, ?_⟩
+  nth_rw 2 [← sqrt_minkowskiProduct_self_smul_velocity hPP hP0]
+  rw [smul_comm, generalizedBoost_apply_fst, spatialPart_smul, Velocity.zero_spatialPart,
+    _root_.smul_zero]
+
+/-- The generalised boost from rest to the four-velocity of a time-like vector `P` of positive
+energy takes the rest vector `(√(P²), 0)` to `P`. -/
+@[simp]
+lemma generalizedBoost_zero_velocity_smul {d : ℕ} {P : Vector d}
+    (hPP : 0 < ⟪P, P⟫ₘ) (hP0 : 0 < P.timeComponent) :
+    generalizedBoost 0 P.velocity • ofTimeAndSpatial √⟪P, P⟫ₘ 0 = P := by
+  rw [ofTimeAndSpatial_zero_right, ← Velocity.val_zero, smul_comm, generalizedBoost_apply_fst,
+    sqrt_minkowskiProduct_self_smul_velocity hPP hP0]
+
+/-- The generalised boost taking the velocity `u a` to `v a`, acting on `g a`, is measurable in `a`
+for measurable `u`, `v` and `g`. -/
+@[fun_prop]
+lemma _root_.Measurable.generalizedBoost_smul {α : Type*} [MeasurableSpace α] {d : ℕ}
+    {u v : α → Velocity d} {g : α → Vector d} (hu : Measurable u) (hv : Measurable v)
+    (hg : Measurable g) : Measurable fun a => generalizedBoost (u a) (v a) • g a := by
+  simp only [generalizedBoost_apply_expand]
+  fun_prop
 
 -- Pre-order simplification fires before the existential over the Lorentz-group subtype expands.
 /-- A Lorentz vector can be brought to an equal-time frame by a proper orthochronous Lorentz

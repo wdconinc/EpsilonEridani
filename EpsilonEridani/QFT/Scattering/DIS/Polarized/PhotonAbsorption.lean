@@ -291,6 +291,12 @@ lemma p_dot_eq_mass_mul_repr_zero (v : V) : g K.p v = M * B.basis.repr v 0 := by
 
 lemma p_dot_q : g K.p K.q = M * ν := B.p_dot_eq_mass_mul_repr_zero K.q
 
+include B in
+/-- The Bjorken variable is positive in the physical photon frame. -/
+lemma xBj_pos : 0 < K.xBj g :=
+  DisKinematics.xBj_pos g K B.virtuality_pos
+    (by rw [B.p_dot_q]; exact mul_pos B.mass_pos B.energy_pos)
+
 lemma Q2_eq : K.Q2 g = κ ^ 2 - ν ^ 2 := by
   rw [DisKinematics.Q2_def, B.q_eq]
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
@@ -723,10 +729,7 @@ lemma gamma_pos : 0 < K.gamma g := by
   refine DisKinematics.gamma_pos g K ?_ ?_ B.virtuality_pos
   · rw [B.M2_eq]
     exact pow_pos B.mass_pos 2
-  · have hpq : 0 < g K.p K.q := by
-      rw [B.p_dot_q]
-      exact mul_pos B.mass_pos B.energy_pos
-    exact (DisKinematics.xBj_pos g K B.virtuality_pos hpq).ne'
+  · exact B.xBj_pos.ne'
 
 include B in
 /-- The kinematic factor `γ` squares to `γ²` in the physical photon frame. -/

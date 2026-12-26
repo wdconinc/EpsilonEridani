@@ -65,13 +65,10 @@ theorem minkowskiContract_lMuNu_fromF1F2 (F1 F2c : ℝ)
     ring
   have hq' (v : Vector d) : lMuNu η K v K.q = 0 :=
     (lMuNu_isSymm η K isSymm_toBilinForm_minkowskiProduct).eq v K.q |>.trans (hq v)
-  have ht : lMuNu η K (pTransverse η K) (pTransverse η K) = lMuNu η K K.p K.p := by
-    rw [← apply_p_eq_apply_pTransverse (g := η) (K := K) (hq _),
-      pTransverse_eq_sub_smul]
-    simp [LinearMap.map_sub, hq']
   rw [isSymm_minkowskiContract.eq, fromF1F2, transverseMetric]
   simp only [add_left (B := minkowskiContract), smul_left (B := minkowskiContract),
-    minkowskiContract_linMulLin, hq, mul_zero, add_zero, ht]
+    minkowskiContract_linMulLin, hq, mul_zero, add_zero,
+    apply_pTransverse_pTransverse_eq_apply_p_p hq hq']
   rw [isSymm_minkowskiContract.eq η, minkowskiContract_lMuNu_minkowskiProduct]
   simp only [lMuNu_apply, isSymm_toBilinForm_minkowskiProduct.eq K.k K.p,
     isSymm_toBilinForm_minkowskiProduct.eq K.kPrime K.p]

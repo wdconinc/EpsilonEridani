@@ -39,7 +39,8 @@ public import EpsilonEridani.Mathematics.Logic.Equiv.Fin.Basic
 * The vector `ofTimeAndSpatial x s` has time component `x` and spatial part `s`
   (`timeComponent_ofTimeAndSpatial_eq`, `spatialPart_ofTimeAndSpatial_eq`). It is assembled from
   Physlib's `ofTemporalComponent` and `ofSpatialComponent`, and every vector arises this way from
-  its own time component and spatial part (`ofTimeAndSpatial_timeComponent_spatialPart_eq`).
+  its own time component and spatial part (`ofTimeAndSpatial_timeComponent_spatialPart_eq`);
+  with no spatial part it is `x e₀` (`ofTimeAndSpatial_zero_right`).
   Its Minkowski product is `minkowskiProduct_ofTimeAndSpatial_eq` in
   `EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MinkowskiProductExtensions`. It gives
   explicit configurations, such as light-cone frames, in any spacetime with at least two spatial
@@ -227,6 +228,12 @@ lemma ofTimeAndSpatial_apply_inl {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fi
 lemma ofTimeAndSpatial_apply_inr {d : ℕ} (x : ℝ) (s : EuclideanSpace ℝ (Fin d)) (i : Fin d) :
     ofTimeAndSpatial x s (Sum.inr i) = s i := by
   rw [← spatialPart_apply_eq_toCoord, spatialPart_ofTimeAndSpatial_eq]
+
+/-- The vector `(x, 0)` is `x e₀`. -/
+lemma ofTimeAndSpatial_zero_right {d : ℕ} (x : ℝ) :
+    (ofTimeAndSpatial x 0 : Vector d) = x • basis (Sum.inl 0) := by
+  rw [ofTimeAndSpatial_def, map_zero, add_zero]
+  simp [ofTemporalComponent]
 
 /-- Assembling time and spatial components commutes with addition. -/
 lemma ofTimeAndSpatial_add {d : ℕ} (x y : ℝ) (s t : EuclideanSpace ℝ (Fin d)) :
