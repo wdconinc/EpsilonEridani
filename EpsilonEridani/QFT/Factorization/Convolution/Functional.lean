@@ -238,7 +238,7 @@ theorem mellinTestFunction_add (f g : ℝ → ℝ) (x : ℝ) :
   split_ifs <;> ring
 
 /-- The test function of the collinear convolution is homogeneous in the density. -/
-theorem mellinTestFunction_smul (c : ℝ) (f : ℝ → ℝ) (x : ℝ) :
+theorem mellinTestFunction_const_mul (c : ℝ) (f : ℝ → ℝ) (x : ℝ) :
     mellinTestFunction (fun y => c * f y) x = c • mellinTestFunction f x := by
   funext z
   simp only [mellinTestFunction_eq_ite, Pi.smul_apply, smul_eq_mul]
@@ -537,9 +537,9 @@ theorem convolve_add_right {C : CoefficientFunctional} {S : AddSubmonoid (ℝ �
   simp only [convolve_def, mellinTestFunction_add, hC _ hf _ hg]
 
 /-- The convolution is homogeneous in the density when the functional is homogeneous. -/
-theorem convolve_smul_right {C : CoefficientFunctional} {c : ℝ} (hC : ∀ φ, C (c • φ) = c * C φ)
+theorem convolve_const_mul_right {C : CoefficientFunctional} {c : ℝ} (hC : ∀ φ, C (c • φ) = c * C φ)
     (f : ℝ → ℝ) (x : ℝ) : convolve C (fun y => c * f y) x = c * convolve C f x := by
-  simp only [convolve_def, mellinTestFunction_smul, hC]
+  simp only [convolve_def, mellinTestFunction_const_mul, hC]
 
 /-- **The Born term convolves as multiplication.** Convolution with `c δ(1 - z)` multiplies the
 density by `c` at every `x ≤ 1`. -/

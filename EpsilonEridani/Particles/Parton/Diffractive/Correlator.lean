@@ -30,8 +30,6 @@ resolved in the fraction `ξ` lost by the target, in `t = (P - P')²` and in the
 of the lost momentum carried by the parton. Their squared matrix elements define a measure in
 `(β, ξ, t)`, `diffractiveSpectrum`, and its Lebesgue density is `diffractiveDensity`.
 
-Two properties follow from the final-state sum.
-
 * **Support.** The target-like system and the rest of the final state have future causal momenta.
   Hence the parton carries at most the momentum lost by the target, and the target loses at most all
   of its momentum: `x ≤ ξ ≤ 1`. The states with `x > 0` have `0 < β ≤ 1` and `0 < ξ ≤ 1`. For these
@@ -49,9 +47,8 @@ finite renormalisation in `β` that defines the scheme (`PDF.FactorizationScheme
 at every `(ξ, t)` and for every target selection. They also vanish outside the physical region
 `0 < β ≤ 1`, `0 < ξ ≤ 1`, `t ≤ 0`, but non-negativity is only asserted in the physical scheme.
 
-The change of scheme acts at fixed `(ξ, t)`. The points with given `(ξ, t)` are a null set for the
-Lebesgue measure in `(β, ξ, t)`, so a density that is fixed only almost everywhere has no determined
-values there. The change of scheme acts on a chosen version (`DiffractiveDensityVersion`).
+The change of scheme acts on slices at fixed `(ξ, t)`. These are Lebesgue-null, so a density fixed
+almost everywhere does not determine them, and a version is chosen (`DiffractiveDensityVersion`).
 
 As for the inclusive density, the dressed field and the existence of a Lebesgue density are inputs,
 and the states with `x < 0` belong to the antiquark distribution.
@@ -319,7 +316,8 @@ theorem inv_mul_diffractiveDensity_nonneg (x : ℝ) (q : ℝ × ℝ) :
   rw [← abs_inv_mul_diffractiveDensity]
   exact mul_nonneg (abs_nonneg _) (diffractiveDensity_nonneg _ _ _ _)
 
-/-- The diffractive density is the density of the diffractive spectrum on the physical region. -/
+/-- If the diffractive spectrum is σ-finite and absolutely continuous on the physical region, the
+diffractive density is its density there. -/
 theorem withDensity_diffractiveDensity
     [SigmaFinite ((diffractiveSpectrum n a T).restrict diffractiveRegion)]
     (hac : (diffractiveSpectrum n a T).restrict diffractiveRegion ≪ volume) :
@@ -347,8 +345,7 @@ variable {Flavor : Type}
 /-- A version of the diffractive densities of a flavour- and scale-dependent family `A` of
 amplitudes. A density is determined by the spectrum only up to Lebesgue-null sets of `(β, ξ, t)`,
 while a change of scheme acts on functions of `β` at fixed `(ξ, t)`, and a plus distribution also
-involves their values at single points. The version, such as a continuous one, is therefore part of
-the data. -/
+involves their values at single points. The version, such as a continuous one, is therefore data. -/
 @[ext]
 structure DiffractiveDensityVersion (A : Flavor → ℝ → Ω → E) where
   /-- The density `D_f(β, ξ, t)` at the scale `μ²`, with arguments in the order `f μ² (β, ξ, t)`. -/
@@ -374,7 +371,8 @@ theorem val_canonical (f : Flavor) (μ2 : ℝ) :
 
 variable {n T A} (D : DiffractiveDensityVersion n T A)
 
-/-- Every version is the density of the diffractive spectrum on the physical region. -/
+/-- If the diffractive spectrum is σ-finite and absolutely continuous on the physical region, every
+version is its density there. -/
 theorem withDensity_val (f : Flavor) (μ2 : ℝ)
     [SigmaFinite ((diffractiveSpectrum n (A f μ2) T).restrict diffractiveRegion)]
     (hac : (diffractiveSpectrum n (A f μ2) T).restrict diffractiveRegion ≪ volume) :
@@ -526,8 +524,9 @@ theorem map_restrict_diffractiveSpectrum (hn : causallyFollows 0 n) (hP : 0 < �
   rw [diffractiveVariables_snd_fst] at hξ
   exact diffractiveVariables_snd_fst_mul_fst _ hξ.ne'
 
-/-- As a measure in `x = ξ β`, the diffractive spectrum in the physical region has the density
-`∫ dξ dt D(x / ξ, ξ, t) / ξ`, where `1 / ξ` converts the density in `β` into a density in `x`. -/
+/-- If the diffractive spectrum is σ-finite and absolutely continuous on the physical region, it has
+there, as a measure in `x = ξ β`, the density `∫ dξ dt D(x / ξ, ξ, t) / ξ`, where `1 / ξ` converts
+the density in `β` into a density in `x`. -/
 theorem map_restrict_diffractiveSpectrum_eq_withDensity
     [SigmaFinite ((diffractiveSpectrum n a T).restrict diffractiveRegion)]
     (hac : (diffractiveSpectrum n a T).restrict diffractiveRegion ≪ volume) :

@@ -55,8 +55,8 @@ matrix elements `⟨0| ψ |h X⟩`, is `EpsilonEridani.Particles.Fragmentation.C
 ## Main results
 
 * `ae_le_one_partonSpectrum`: the support `x ≤ 1`, from the spectrum condition.
-* `withDensity_quarkDensity`, `isPartonDensity_quarkDensity`: the quark density is the density of
-  the spectrum on `(0, 1]`, and it is a parton density.
+* `isPartonDensity_quarkDensity`, `withDensity_quarkDensity`: the quark density is a parton density,
+  and it is the density of the spectrum on `(0, 1]` if that is σ-finite and absolutely continuous.
 * `restrictedQuarkBilocal_univ_eq_sum_inner`: for a complete set of final states, the sum over all
   of them is the operator matrix element `⟨P| ψ†(0) ψ(s n) |P⟩`.
 * `restrictedQuarkBilocal_univ_eq_integral`: the light-cone correlator is the Fourier transform of
@@ -151,7 +151,8 @@ theorem quarkDensity_nonneg (x : ℝ) : 0 ≤ quarkDensity P n μ p a x :=
 theorem measurable_quarkDensity : Measurable (quarkDensity P n μ p a) :=
   Measure.measurable_realDensityOn _ _ measurableSet_Ioc
 
-/-- The inclusive quark density is the density of the inclusive spectrum on `(0, 1]`. -/
+/-- If the inclusive spectrum is σ-finite and absolutely continuous on `(0, 1]`, the inclusive quark
+density is its density there. -/
 theorem withDensity_quarkDensity [SigmaFinite ((partonSpectrum P n μ p a).restrict (Ioc 0 1))]
     (hac : (partonSpectrum P n μ p a).restrict (Ioc 0 1) ≪ volume) :
     volume.withDensity (fun x => ENNReal.ofReal (quarkDensity P n μ p a x)) =

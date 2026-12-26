@@ -114,7 +114,7 @@ theorem transform_smul {c : ℝ} (hc : 0 < c) (f : Pdf Flavor) :
     Z.transform (c • f) = c • Z.transform f := by
   ext i x μ2
   simp only [transform_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun j _ => convolve_smul_right (Z.kernel_smul i j μ2 c hc) _ x
+  exact Finset.sum_congr rfl fun j _ => convolve_const_mul_right (Z.kernel_smul i j μ2 c hc) _ x
 
 @[simp]
 theorem transform_zero : Z.transform 0 = 0 := by
