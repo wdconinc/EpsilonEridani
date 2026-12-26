@@ -460,21 +460,42 @@ theorem quarkBilocalOfOperator_translate {p p' : Lorentz.Vector} (v : MomentumEi
   rw [v.property c, u.property c] at heq
   rw [← heq, quarkBilocalOfOperator_smul_bra, quarkBilocalOfOperator_smul_ket, mul_assoc]
 
-/-- When the link and the fields at both endpoints obey translation covariance, shifting both
-endpoints gives the relative translation phase of the outgoing and incoming states. -/
+/-- Between states of equal momentum the translation phases cancel: shifting both endpoints of a
+bilocal only replaces the colour operator `M` by the operator `M'` that it is intertwined with. -/
+theorem quarkBilocalOfOperator_add_add {p : Lorentz.Vector} (v u : MomentumEigenstate T p)
+    {M M' : Module.End ℂ C} (τ : C →ₗᵢ[ℂ] C) (a b c : Lorentz.Vector)
+    (hM : ∀ x, M' (τ x) = τ (M x))
+    (hbra : ∀ ℓ, ψ f (a + c) (T (Multiplicative.ofAdd c) v.val) ℓ = τ (ψ f a v.val ℓ))
+    (hket : ∀ ℓ, ψ f (b + c) (T (Multiplicative.ofAdd c) u.val) ℓ = τ (ψ f b u.val ℓ)) :
+    quarkBilocalOfOperator ψ A f M' (a + c) (b + c) v.val u.val =
+      quarkBilocalOfOperator ψ A f M a b v.val u.val := by
+  rw [quarkBilocalOfOperator_translate ψ A f v u τ a b c hM hbra hket, ← Complex.exp_conj,
+    ← Complex.exp_add]
+  simp
+
+/-- When the link and the fields at both endpoints obey translation covariance up to a colour
+rotation `τ`, shifting both endpoints gives the relative translation phase of the outgoing and
+incoming states. Strict covariance is the case `τ = LinearIsometry.id`. -/
 theorem quarkBilocal_translate {p p' : Lorentz.Vector}
-    (v : MomentumEigenstate T p') (u : MomentumEigenstate T p) (a b c : Lorentz.Vector)
-    (hlink : W (a + c) (b + c) = W a b)
-    (hbra : ψ f (a + c) (T (Multiplicative.ofAdd c) v.val) = ψ f a v.val)
-    (hket : ψ f (b + c) (T (Multiplicative.ofAdd c) u.val) = ψ f b u.val) :
+    (v : MomentumEigenstate T p') (u : MomentumEigenstate T p) (τ : C →ₗᵢ[ℂ] C)
+    (a b c : Lorentz.Vector) (hlink : ∀ x, ρ (W (a + c) (b + c)) (τ x) = τ (ρ (W a b) x))
+    (hbra : ∀ ℓ, ψ f (a + c) (T (Multiplicative.ofAdd c) v.val) ℓ = τ (ψ f a v.val ℓ))
+    (hket : ∀ ℓ, ψ f (b + c) (T (Multiplicative.ofAdd c) u.val) ℓ = τ (ψ f b u.val ℓ)) :
     quarkBilocal W ρ ψ A f a b v.val u.val =
       (conj (Complex.exp (↑⟪p', c⟫ₘ * Complex.I)) *
         Complex.exp (↑⟪p, c⟫ₘ * Complex.I)) *
-        quarkBilocal W ρ ψ A f (a + c) (b + c) v.val u.val := by
-  simpa [quarkBilocal_def, quarkBilocalOfLink_def, hlink] using
-    quarkBilocalOfOperator_translate ψ A f v u LinearIsometry.id a b c
-      (M := (ρ (W a b)).toLinearEquiv.toLinearMap) (M' := (ρ (W a b)).toLinearEquiv.toLinearMap)
-      (fun _ => rfl) (fun ℓ => by rw [hbra]; rfl) (fun ℓ => by rw [hket]; rfl)
+        quarkBilocal W ρ ψ A f (a + c) (b + c) v.val u.val :=
+  quarkBilocalOfOperator_translate ψ A f v u τ a b c hlink hbra hket
+
+/-- Between states of equal momentum the bilocal depends only on the separation of its endpoints,
+when the link and the fields obey translation covariance up to a colour rotation `τ`. -/
+theorem quarkBilocal_add_add {p : Lorentz.Vector} (v u : MomentumEigenstate T p) (τ : C →ₗᵢ[ℂ] C)
+    (a b c : Lorentz.Vector) (hlink : ∀ x, ρ (W (a + c) (b + c)) (τ x) = τ (ρ (W a b) x))
+    (hbra : ∀ ℓ, ψ f (a + c) (T (Multiplicative.ofAdd c) v.val) ℓ = τ (ψ f a v.val ℓ))
+    (hket : ∀ ℓ, ψ f (b + c) (T (Multiplicative.ofAdd c) u.val) ℓ = τ (ψ f b u.val ℓ)) :
+    quarkBilocal W ρ ψ A f (a + c) (b + c) v.val u.val =
+      quarkBilocal W ρ ψ A f a b v.val u.val :=
+  quarkBilocalOfOperator_add_add ψ A f v u τ a b c hlink hbra hket
 
 variable (K : OffForwardKinematics 3 M)
   (v : MomentumEigenstate T K.pPrime) (u : MomentumEigenstate T K.p)

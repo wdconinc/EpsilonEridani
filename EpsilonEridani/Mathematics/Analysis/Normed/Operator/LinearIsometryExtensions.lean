@@ -39,6 +39,11 @@ def _root_.LinearIsometryEquiv.toContinuousLinearMapHom {R E : Type*} [Semiring 
   map_one' := rfl
   map_mul' _ _ := rfl
 
+/-- The inclusion of the linear isometry automorphisms is the coercion to continuous linear maps. -/
+theorem _root_.LinearIsometryEquiv.toContinuousLinearMapHom_apply {R E : Type*} [Semiring R]
+    [SeminormedAddCommGroup E] [Module R E] (e : E ≃ₗᵢ[R] E) :
+    LinearIsometryEquiv.toContinuousLinearMapHom e = (e : E →L[R] E) := (rfl)
+
 @[simp]
 theorem _root_.LinearIsometryEquiv.toContinuousLinearMapHom_apply_apply {R E : Type*} [Semiring R]
     [SeminormedAddCommGroup E] [Module R E] (e : E ≃ₗᵢ[R] E) (x : E) :

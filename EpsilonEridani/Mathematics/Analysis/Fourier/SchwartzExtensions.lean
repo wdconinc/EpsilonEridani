@@ -16,7 +16,8 @@ Mathlib's Fourier transform uses frequency in cycles per unit. These formulas ex
 transform and the inverse-transform pairing with the phase in radians. In this normalization
 `-i d/ds` acts on the transform `∫ x, exp(i x s) φ x` as multiplication of `φ` by `x`
 (`SchwartzMap.hasDerivAt_integral_exp_mul`), and integration by parts moves the derivative to a
-function `S` paired with the transform (`SchwartzMap.integral_integral_exp_mul_mul`).
+function `S` paired with the transform
+(`SchwartzMap.integral_integral_exp_mul_smulLeftCLM_mul_eq_mul_deriv`).
 -/
 
 public section
@@ -88,7 +89,8 @@ theorem _root_.SchwartzMap.hasDerivAt_integral_exp_mul (φ : 𝓢(ℝ, ℂ)) (s 
 
 /-- Integration by parts against the transform with phase `exp(i x s)`: multiplying the test
 function by `x` is `i` times differentiating the function paired with its transform. -/
-theorem _root_.SchwartzMap.integral_integral_exp_mul_mul (φ : 𝓢(ℝ, ℂ)) {S S' : ℝ → ℂ}
+theorem _root_.SchwartzMap.integral_integral_exp_mul_smulLeftCLM_mul_eq_mul_deriv
+    (φ : 𝓢(ℝ, ℂ)) {S S' : ℝ → ℂ}
     (hS : ∀ s, HasDerivAt S (S' s) s)
     (hi : ∀ φ : 𝓢(ℝ, ℂ), Integrable fun s => φ s * S s)
     (hi' : ∀ φ : 𝓢(ℝ, ℂ), Integrable fun s => φ s * S' s) :

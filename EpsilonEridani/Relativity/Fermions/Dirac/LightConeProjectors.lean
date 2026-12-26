@@ -110,7 +110,7 @@ noncomputable section
 namespace LinearMap.BilinForm.LightConeBasis
 
 open Fermion Fermion.Dirac Module LinearMap
-open EpsilonEridani (chiralAdjoint sigmaMatrix
+open EpsilonEridani (chiralAdjoint sigmaMatrix vectorSpinInsertion vectorSpinInsertion_apply
   sigmaMatrix_eq_I_smul_gammaMatrix_mul_of_minkowskiProduct_eq_zero)
 open Lorentz.Vector (minkowskiProduct)
 open scoped Lorentz.Vector
@@ -165,6 +165,24 @@ theorem gammaMatrix_nMinus_mul_gammaMatrix_eq_neg_mul_of_plus_eq_zero {t : Loren
     (ht : L.plus t = 0) :
     gammaMatrix L.nMinus * gammaMatrix t = -(gammaMatrix t * gammaMatrix L.nMinus) :=
   gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero (by simp [ht])
+
+/-- In the spin insertion `γ⁰ /t γ⁺` the vector `t` with `t⁺ = 0` and `n₋` can be exchanged at the
+cost of a sign. -/
+theorem vectorSpinInsertion_mul_gammaMatrix_nMinus_eq_neg_of_plus_eq_zero {t : Lorentz.Vector}
+    (ht : L.plus t = 0) :
+    vectorSpinInsertion t * gammaMatrix L.nMinus =
+      -(vectorSpinInsertion L.nMinus * gammaMatrix t) := by
+  rw [vectorSpinInsertion_apply, vectorSpinInsertion_apply, mul_assoc, mul_assoc,
+    L.gammaMatrix_nMinus_mul_gammaMatrix_eq_neg_mul_of_plus_eq_zero ht, mul_neg, neg_neg]
+
+/-- The scalar spin insertion `γ⁰` splits as `½ (γ⁰ γ⁺ γ⁻ + γ⁰ γ⁻ γ⁺)`. -/
+theorem gamma_inl_zero_eq_inv_two_smul_vectorSpinInsertion_mul_gammaMatrix_add :
+    gamma (Sum.inl 0) =
+      (2 : ℂ)⁻¹ • (vectorSpinInsertion L.nMinus * gammaMatrix L.nPlus +
+        vectorSpinInsertion L.nPlus * gammaMatrix L.nMinus) := by
+  rw [vectorSpinInsertion_apply, vectorSpinInsertion_apply, mul_assoc, mul_assoc, ← mul_add,
+    add_comm (gammaMatrix L.nMinus * _), L.gammaMatrix_nPlus_anticomm_nMinus, mul_two,
+    ← two_smul ℂ, inv_smul_smul₀ two_ne_zero]
 
 /-- For `t` with `t⁺ = 0`, in particular for transverse `t`, the spin tensor is
 `i σ^{t+} = γ⁺ /t`. -/
