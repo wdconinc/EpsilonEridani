@@ -11,7 +11,6 @@ import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
 import EpsilonEridani.Mathematics.Analysis.Fourier.SchwartzExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntegralEqImproperExtensions
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # Equation-of-motion relations for quark light-cone correlators
@@ -257,27 +256,24 @@ theorem transverseDiracLightConeProfile_gaugeLink_smul (Ω : Lorentz.Vector → 
   simp only [transverseDiracLightConeProfile_def, quarkBilocalTransverseDirac_gaugeLink_smul]
 
 /-- The function of the momentum fraction `x` representing the correlator of the transverse Dirac
-bilocal, for an integrable profile, with the phase `exp(i x s)` and the measure `ds/(4π)` of
-`GPD.regularQuarkCorrelator`. -/
+bilocal, for an integrable profile: the Fourier transform `momentumFractionFourier` of the profile,
+in the normalisation of `GPD.regularQuarkCorrelator`. -/
 def regularTransverseDiracCorrelator
     (_h : Integrable (transverseDiracLightConeProfile L W ρ ψ A f K v u)) (x : ℝ) : ℂ :=
-  (4 * (Real.pi : ℂ))⁻¹ * 𝓕⁻ (transverseDiracLightConeProfile L W ρ ψ A f K v u)
-    (x / (2 * Real.pi))
+  momentumFractionFourier (transverseDiracLightConeProfile L W ρ ψ A f K v u) x
 
 theorem regularTransverseDiracCorrelator_def
     (h : Integrable (transverseDiracLightConeProfile L W ρ ψ A f K v u)) (x : ℝ) :
     regularTransverseDiracCorrelator L W ρ ψ A f K v u h x =
-      (4 * (Real.pi : ℂ))⁻¹ * 𝓕⁻ (transverseDiracLightConeProfile L W ρ ψ A f K v u)
-        (x / (2 * Real.pi)) := (rfl)
+      momentumFractionFourier (transverseDiracLightConeProfile L W ρ ψ A f K v u) x := (rfl)
 
 /-- The transverse Dirac correlator as a light-cone Fourier integral. -/
 theorem regularTransverseDiracCorrelator_eq_integral
     (h : Integrable (transverseDiracLightConeProfile L W ρ ψ A f K v u)) (x : ℝ) :
     regularTransverseDiracCorrelator L W ρ ψ A f K v u h x =
       (4 * (Real.pi : ℂ))⁻¹ * ∫ s : ℝ, Complex.exp (↑(x * s) * Complex.I) *
-        transverseDiracLightConeProfile L W ρ ψ A f K v u s := by
-  rw [regularTransverseDiracCorrelator_def, Real.fourierInv_div_two_pi]
-  simp only [smul_eq_mul, mul_comm x]
+        transverseDiracLightConeProfile L W ρ ψ A f K v u s :=
+  momentumFractionFourier_eq_integral _ x
 
 /-- The profile of a sum of two spin insertions with integrable profiles is integrable. -/
 theorem integrable_transverseDiracLightConeProfile_add_spin {A' : Module.End ℂ Dirac}
@@ -309,7 +305,7 @@ theorem regularTransverseDiracCorrelator_add_spin {A' : Module.End ℂ Dirac}
       transverseDiracLightConeProfile L W ρ ψ A f K v u +
         transverseDiracLightConeProfile L W ρ ψ A' f K v u :=
     funext fun s => transverseDiracLightConeProfile_add_spin L W ρ ψ A f K v u A' s (hd s)
-  simp only [regularTransverseDiracCorrelator_def, hP, h.fourierInv_add h', Pi.add_apply, mul_add]
+  simp only [regularTransverseDiracCorrelator_def, hP, momentumFractionFourier_add h h']
 
 /-- The profile of the zero spin insertion is integrable, being zero. -/
 theorem integrable_transverseDiracLightConeProfile_zero_spin :
@@ -322,7 +318,9 @@ theorem integrable_transverseDiracLightConeProfile_zero_spin :
 theorem regularTransverseDiracCorrelator_zero_spin (x : ℝ) :
     regularTransverseDiracCorrelator L W ρ ψ 0 f K v u
       (integrable_transverseDiracLightConeProfile_zero_spin L W ρ ψ f K v u) x = 0 := by
-  simp [regularTransverseDiracCorrelator_eq_integral]
+  have hP : transverseDiracLightConeProfile L W ρ ψ 0 f K v u = 0 :=
+    funext (transverseDiracLightConeProfile_zero_spin L W ρ ψ f K v u)
+  simp only [regularTransverseDiracCorrelator_def, hP, momentumFractionFourier_zero]
 
 /-- Rescaling the spin insertion preserves integrability of the profile. -/
 theorem integrable_transverseDiracLightConeProfile_smul_spin
@@ -338,8 +336,10 @@ theorem regularTransverseDiracCorrelator_smul_spin
     regularTransverseDiracCorrelator L W ρ ψ (c • A) f K v u
         (integrable_transverseDiracLightConeProfile_smul_spin L W ρ ψ A f K v u h c) x =
       c * regularTransverseDiracCorrelator L W ρ ψ A f K v u h x := by
-  simp only [regularTransverseDiracCorrelator_eq_integral,
-    transverseDiracLightConeProfile_smul_spin, mul_left_comm _ c, integral_const_mul]
+  have hP : transverseDiracLightConeProfile L W ρ ψ (c • A) f K v u =
+      c • transverseDiracLightConeProfile L W ρ ψ A f K v u :=
+    funext (transverseDiracLightConeProfile_smul_spin L W ρ ψ A f K v u c)
+  simp only [regularTransverseDiracCorrelator_def, hP, momentumFractionFourier_smul]
 
 /-- A simultaneous gauge transformation of the link and quark fields preserves integrability of
 the transverse Dirac profile. -/

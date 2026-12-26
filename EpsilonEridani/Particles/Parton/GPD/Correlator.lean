@@ -7,16 +7,15 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.Kinematics.Orbit
 public import EpsilonEridani.Particles.MomentumEigenstate
+public import EpsilonEridani.Particles.Parton.MomentumFractionFourier
 public import EpsilonEridani.Particles.Parton.QuarkSpinor
 public import EpsilonEridani.Particles.Parton.TMD.GaugeLink.Basic
 public import EpsilonEridani.Relativity.Fermions.Dirac.Chirality
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
-import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
 import EpsilonEridani.Mathematics.Analysis.Fourier.SchwartzExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
-import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # Straight-link quark light-cone correlators
@@ -604,24 +603,23 @@ theorem quarkCorrelator_of_planeWave (D : 𝓢'(ℝ, ℂ))
 
 variable (h : Integrable (quarkLightConeProfile W ρ ψ A f K v u))
 
-/-- The ordinary function representing the off-forward correlator for an integrable profile.
-The inverse Fourier transform at `x/(2π)` uses the phase `exp(i x s)`. -/
+/-- The ordinary function representing the off-forward correlator for an integrable profile: the
+Fourier transform `momentumFractionFourier` of the profile, with the phase `exp(i x s)` and the
+measure `ds/(4π)`. -/
 def regularQuarkCorrelator (_h : Integrable (quarkLightConeProfile W ρ ψ A f K v u)) (x : ℝ) : ℂ :=
-  (4 * (Real.pi : ℂ))⁻¹ * 𝓕⁻ (quarkLightConeProfile W ρ ψ A f K v u) (x / (2 * Real.pi))
+  momentumFractionFourier (quarkLightConeProfile W ρ ψ A f K v u) x
 
-/-- The inverse Fourier characterization of the off-forward quark correlator. -/
+/-- The off-forward quark correlator is the Fourier transform of its light-cone profile. -/
 theorem regularQuarkCorrelator_def (x : ℝ) :
     regularQuarkCorrelator W ρ ψ A f K v u h x =
-      (4 * (Real.pi : ℂ))⁻¹ * 𝓕⁻ (quarkLightConeProfile W ρ ψ A f K v u) (x / (2 * Real.pi)) :=
-  (rfl)
+      momentumFractionFourier (quarkLightConeProfile W ρ ψ A f K v u) x := (rfl)
 
 /-- The light-cone correlator uses the symmetric endpoints and the phase `exp(i x s)`. -/
 theorem regularQuarkCorrelator_eq_integral (x : ℝ) :
     regularQuarkCorrelator W ρ ψ A f K v u h x =
       (4 * (Real.pi : ℂ))⁻¹ * ∫ s : ℝ, Complex.exp (↑(x * s) * Complex.I) *
-        quarkLightConeProfile W ρ ψ A f K v u s := by
-  rw [regularQuarkCorrelator_def, Real.fourierInv_div_two_pi]
-  simp only [smul_eq_mul, mul_comm x]
+        quarkLightConeProfile W ρ ψ A f K v u s :=
+  momentumFractionFourier_eq_integral _ x
 
 /-- On an integrable profile the tempered correlator pairs with test functions by
 integrating the ordinary Fourier correlator. -/
@@ -741,8 +739,10 @@ theorem regularQuarkCorrelator_smul_spin (c : ℂ) (x : ℝ) :
     regularQuarkCorrelator W ρ ψ (c • A) f K v u
         (integrable_quarkLightConeProfile_smul_spin W ρ ψ A f K v u h c) x =
       c * regularQuarkCorrelator W ρ ψ A f K v u h x := by
-  simp only [regularQuarkCorrelator_eq_integral, quarkLightConeProfile_smul_spin,
-    mul_left_comm _ c, integral_const_mul]
+  have hP : quarkLightConeProfile W ρ ψ (c • A) f K v u =
+      c • quarkLightConeProfile W ρ ψ A f K v u :=
+    funext (quarkLightConeProfile_smul_spin W ρ ψ A f K v u c)
+  simp only [regularQuarkCorrelator_def, hP, momentumFractionFourier_smul]
 
 /-- The profile of a sum of two spin insertions with integrable profiles is integrable. -/
 theorem integrable_quarkLightConeProfile_add_spin {A' : Module.End ℂ Dirac}
@@ -763,7 +763,7 @@ theorem regularQuarkCorrelator_add_spin {A' : Module.End ℂ Dirac}
   have hP : quarkLightConeProfile W ρ ψ (A + A') f K v u =
       quarkLightConeProfile W ρ ψ A f K v u + quarkLightConeProfile W ρ ψ A' f K v u :=
     funext (quarkLightConeProfile_add_spin W ρ ψ A f K v u A')
-  simp only [regularQuarkCorrelator_def, hP, h.fourierInv_add h', Pi.add_apply, mul_add]
+  simp only [regularQuarkCorrelator_def, hP, momentumFractionFourier_add h h']
 
 /-- A simultaneous gauge transformation preserves integrability of the profile. -/
 theorem integrable_quarkLightConeProfile_gaugeLink_smul
@@ -796,14 +796,8 @@ conjugates the correlator at the same momentum fraction. -/
 theorem regularQuarkCorrelator_swap (x : ℝ) :
     regularQuarkCorrelator W ρ ψ (chiralAdjoint A) f K.swap (u.cast (by simp)) (v.cast (by simp))
         (integrable_quarkLightConeProfile_swap W ρ ψ A f K v u h) x =
-      conj (regularQuarkCorrelator W ρ ψ A f K v u h x) := by
-  simp only [regularQuarkCorrelator_eq_integral, quarkLightConeProfile_swap, map_mul]
-  congr 1
-  · simp [map_ofNat]
-  · apply integral_mul_conj_neg
-    intro s
-    simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg, ← Complex.exp_conj,
-      Complex.ofReal_neg, neg_mul]
+      conj (regularQuarkCorrelator W ρ ψ A f K v u h x) :=
+  momentumFractionFourier_eq_conj_of_eq_conj_neg (quarkLightConeProfile_swap W ρ ψ A f K v u) x
 
 section Forward
 
