@@ -474,20 +474,13 @@ theorem ae_add_eq_and_onShell_twoBodyMeasure {m₁ m₂ : ℝ} (h₁ : 0 ≤ m�
     refine (ae_map_iff (measurable_const_smul _).aemeasurable
       (measurableSet_add_eq_and_onShell P m₁ m₂)).2 ?_
     · filter_upwards [ae_add_eq_and_onShell_twoBodyRestMeasure (M := √⟪P, P⟫ₘ) h₁ h₂] with q hq
-      refine ⟨?_, ?_, ?_, ?_, ?_⟩
-      · rw [Prod.smul_fst, Prod.smul_snd, ← smul_add, hq.1,
-          LorentzGroup.generalizedBoost_zero_velocity_smul h.1 h.2]
-      · rw [Prod.smul_fst, Lorentz.Vector.minkowskiProduct_invariant, hq.2.1]
-      · rw [Prod.smul_fst]
-        exact Lorentz.Vector.timeComponent_smul_nonneg_of_isOrthochronous_of_causallyFollows_zero
-          (LorentzGroup.generalizedBoost_isOrthochronous 0 P.velocity)
-          (Lorentz.Vector.causallyFollows_zero_iff.2 ⟨by rw [hq.2.1]; positivity, hq.2.2.1⟩)
-      · rw [Prod.smul_snd, Lorentz.Vector.minkowskiProduct_invariant, hq.2.2.2.1]
-      · rw [Prod.smul_snd]
-        exact Lorentz.Vector.timeComponent_smul_nonneg_of_isOrthochronous_of_causallyFollows_zero
-          (LorentzGroup.generalizedBoost_isOrthochronous 0 P.velocity)
-          (Lorentz.Vector.causallyFollows_zero_iff.2
-            ⟨by rw [hq.2.2.2.1]; positivity, hq.2.2.2.2⟩)
+      obtain ⟨hsq₁, ht₁⟩ := onShell_smul_of_isOrthochronous
+        (LorentzGroup.generalizedBoost_isOrthochronous 0 P.velocity) hq.2.1 hq.2.2.1
+      obtain ⟨hsq₂, ht₂⟩ := onShell_smul_of_isOrthochronous
+        (LorentzGroup.generalizedBoost_isOrthochronous 0 P.velocity) hq.2.2.2.1 hq.2.2.2.2
+      rw [Prod.smul_fst, Prod.smul_snd]
+      exact ⟨by rw [← smul_add, hq.1,
+        LorentzGroup.generalizedBoost_zero_velocity_smul h.1 h.2], hsq₁, ht₁, hsq₂, ht₂⟩
   · simp [h]
 
 /-- The total mass of the two-body measure above threshold, `p / (4π √(P²))` with `p` the

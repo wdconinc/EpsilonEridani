@@ -28,7 +28,7 @@ instance {d : ℕ} : ContinuousSMul (LorentzGroup d) (Vector d) where
     simp only [smul_eq_sum]
     exact continuous_finsetSum _ fun j _ =>
       ((continuous_subtypeVal.comp continuous_fst).matrix_elem i j).mul
-        ((coordCLM j).continuous.comp continuous_snd)
+        ((coord_continuous j).comp continuous_snd)
 
 end Vector
 end Lorentz

@@ -12,7 +12,7 @@ public import TauCeti.MeasureTheory.Measure.WithDensity
 import EpsilonEridani.Relativity.LorentzGroup.Boosts.ApplyExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.MassShell
 import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.ContinuousAction
-import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Measurable
+public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.Measurable
 
 /-!
 # The Lorentz-invariant one-body phase-space measure

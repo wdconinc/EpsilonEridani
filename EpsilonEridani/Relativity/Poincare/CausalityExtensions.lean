@@ -12,9 +12,10 @@ public import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 # Extensions of the action of orthochronous transformations on the causal future
 
 An orthochronous Lorentz transformation preserves the causal future of the origin
-(`PoincareGroup.causallyFollows_zero_smul`), so it keeps a vector in the causal future of the
-origin there (`timeComponent_smul_nonneg_of_isOrthochronous_of_causallyFollows_zero`), and in
-particular keeps a vector there with positive Minkowski square at positive energy:
+(`PoincareGroup.causallyFollows_zero_smul`), so the image of a vector in the causal future of
+the origin has nonnegative time component
+(`timeComponent_smul_nonneg_of_isOrthochronous_of_causallyFollows_zero`), and in particular
+keeps a vector there with positive Minkowski square at positive energy:
 `timeComponent_smul_pos_of_isOrthochronous_of_causallyFollows_zero_of_minkowskiProduct_self_pos`.
 This is what carries an elastic transition of positive energies to one of positive energies.
 An orthochronous Poincaré transformation therefore preserves the chronological order of events
@@ -30,9 +31,8 @@ namespace Vector
 
 open scoped Lorentz.Vector
 
-/-- An orthochronous Lorentz transformation keeps a vector in the causal future of the origin
-there: it preserves the causal future of the origin (`PoincareGroup.causallyFollows_zero_smul`),
-so the nonnegative time component survives the transformation. -/
+/-- An orthochronous Lorentz transformation takes a vector in the causal future of the origin
+to one with nonnegative time component. -/
 lemma timeComponent_smul_nonneg_of_isOrthochronous_of_causallyFollows_zero
     {d : ℕ} {Λ : LorentzGroup d} (hΛ : LorentzGroup.IsOrthochronous Λ) {x : Vector d}
     (hx : causallyFollows 0 x) : 0 ≤ (Λ • x).timeComponent :=
@@ -62,7 +62,7 @@ lemma smul_mem_interiorFutureLightCone_iff {d : ℕ} {g : PoincareGroup d}
     refine ⟨by rw [minkowskiProduct_invariant]; exact h.1, ?_⟩
     exact
       timeComponent_smul_pos_of_isOrthochronous_of_causallyFollows_zero_of_minkowskiProduct_self_pos
-        hg (Or.inl (mem_interiorFutureLightCone_zero_iff.2 h)) h.1
+        hg (causallyFollows_zero_iff.2 ⟨h.1.le, h.2.le⟩) h.1
   exact ⟨fun h => by simpa using key hg.inv h, key hg⟩
 
 /-- An orthochronous Lorentz transformation preserves the chronological future of the origin, the
