@@ -7,6 +7,7 @@ module
 
 public import EpsilonEridani.Mathematics.Distribution.PlusFunctional.Basic
 public import EpsilonEridani.QFT.Factorization.Convolution.Algebra
+import EpsilonEridani.Mathematics.Algebra.Order.Field.Basic
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Integrals.RpowStep
 import TauCeti.Analysis.MellinTransform
 import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Pow.RealExtensions
@@ -85,8 +86,8 @@ fraction, which holds both, and relates it to the function-valued kernels of
   they are homogeneous on arbitrary test functions.
 * `Convolution.mellinTestFunction_mul`: dilation of the test function, for `0 < z`,
   `mellinTestFunction f x (z * w) = z⁻¹ * mellinTestFunction f (x / z) w`.
-  `Convolution.mellinTestFunction_const_mul_comp_mul`: for a density vanishing above `1`,
-  rescaling the momentum fraction by `a ≥ 1` in the density rescales it in the test function.
+  `Convolution.mellinTestFunction_const_mul_comp_mul`: for a density `f` on `(0, a]`, the test
+  function of the rescaled density `y ↦ b * f (a * y)` in terms of `f`.
   `Convolution.mellinTestFunction_sub`: the test function is subtractive in the density.
   `Convolution.mellinTestFunction_sum`: the test function is additive in the density, so
   `CoefficientFunctional.convolve_finsetSum_right`: the convolution with a functional additive on
@@ -224,22 +225,20 @@ theorem mellinTestFunction_mul (f : ℝ → ℝ) (x : ℝ) {z : ℝ} (hz : 0 < z
     ring
   · rw [mul_zero]
 
-/-- **Dilation of the density.** If `f` vanishes above `1`, then for `1 ≤ a` and `0 < x` the test
-function at `x` of the rescaled density `y ↦ b * f (a * y)`, which vanishes above `1 / a`, is `b`
-times the test function of `f` at `a * x`. -/
-theorem mellinTestFunction_const_mul_comp_mul {f : ℝ → ℝ} (hf : ∀ y, 1 < y → f y = 0) {a : ℝ}
-    (ha : 1 ≤ a) (b : ℝ) {x : ℝ} (hx : 0 < x) :
-    mellinTestFunction (fun y => b * f (a * y)) x = b • mellinTestFunction f (a * x) := by
-  have hxa : x ≤ a * x := le_mul_of_one_le_left hx.le ha
+/-- **Dilation of the density.** If `f` vanishes outside `(0, a]`, the density `y ↦ b * f (a * y)`
+vanishes outside `(0, 1]`, and its test function at `0 < x` is `z ↦ b * (f (a * x / z) / z)`. The
+condition `x ≤ z` in the test function is then automatic. For `a = b = 1` this is the test function
+of a density on `(0, 1]` itself. -/
+theorem mellinTestFunction_const_mul_comp_mul {f : ℝ → ℝ} {a : ℝ} (ha : 0 < a)
+    (hf : ∀ y, y ∉ Ioc 0 a → f y = 0) (b : ℝ) {x : ℝ} (hx : 0 < x) :
+    mellinTestFunction (fun y => b * f (a * y)) x = b • fun z => f (a * x / z) / z := by
   funext z
   simp only [Pi.smul_apply, smul_eq_mul, mellinTestFunction_eq_ite]
-  split_ifs with h1 h2 h2
+  split_ifs with h
   · rw [mul_div_assoc a x z, mul_div_assoc]
-  · -- Between `x` and `a * x` the rescaled density is evaluated above `1`.
-    rw [← mul_div_assoc, hf _ ((one_lt_div (hx.trans_le h1)).mpr (not_le.mp h2))]
-    simp
-  · exact absurd (hxa.trans h2) h1
-  · rw [mul_zero]
+  · -- For `z < x` the argument `a * x / z` is outside the support `(0, a]`.
+    rw [hf _ (div_notMem_Ioc_of_mul_lt (mul_pos ha hx) (mul_lt_mul_of_pos_left (not_le.mp h) ha)),
+      zero_div, mul_zero]
 
 /-- The test function of the collinear convolution is subtractive in the density. -/
 theorem mellinTestFunction_sub (f g : ℝ → ℝ) (x : ℝ) :

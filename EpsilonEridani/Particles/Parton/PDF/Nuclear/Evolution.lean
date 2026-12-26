@@ -78,6 +78,16 @@ variable {Flavor : Type} {nuc : Nucleus}
 
 /-! ### The evolution equation in the per-nucleon momentum fraction -/
 
+/-- The collinear test function of the per-nucleus densities at `x_A`, in terms of the per-nucleon
+densities at `x = A x_A`: it is `z ↦ A ^ 2 * (f_i^A(x / z, Q²) / z)`. -/
+theorem mellinTestFunction_perNucleus (f : NuclearPdf nuc Flavor) (i : Flavor) (Q2 : ℝ) {xA : ℝ}
+    (hxA : 0 < xA) :
+    mellinTestFunction (fun w => f.perNucleus i w Q2) xA =
+      (nuc.massNumber : ℝ) ^ 2 • fun z => f.perNucleon i (nuc.massNumber * xA / z) Q2 / z := by
+  simp only [perNucleus_apply]
+  exact mellinTestFunction_const_mul_comp_mul nuc.cast_massNumber_pos
+    (fun y hy => f.perNucleon_eq_zero_of_notMem i y Q2 hy) _ hxA
+
 /-- The collinear test function of the free-nucleon densities in the variables of the nucleus `nuc`,
 at `x_A`, is `A ^ 2` times that of the free-nucleon densities themselves at `x = A x_A`. -/
 theorem mellinTestFunction_perNucleus_ofFreeNucleon {fN : Pdf Flavor}
@@ -85,9 +95,10 @@ theorem mellinTestFunction_perNucleus_ofFreeNucleon {fN : Pdf Flavor}
     (hxA : 0 < xA) :
     mellinTestFunction (fun w => (ofFreeNucleon nuc fN hfN).perNucleus i w Q2) xA =
       (nuc.massNumber : ℝ) ^ 2 • mellinTestFunction (fun w => fN i w Q2) (nuc.massNumber * xA) := by
-  simp only [perNucleus_apply, ofFreeNucleon_perNucleon]
-  exact mellinTestFunction_const_mul_comp_mul (fun y hy => hfN i y Q2 fun h => hy.not_ge h.2)
-    nuc.one_le_cast_massNumber _ hxA
+  have h := mellinTestFunction_const_mul_comp_mul one_pos (fun y hy => hfN i y Q2 hy) 1
+    (mul_pos nuc.cast_massNumber_pos hxA)
+  simp only [one_mul, one_smul] at h
+  rw [mellinTestFunction_perNucleus _ _ _ hxA, ofFreeNucleon_perNucleon, h]
 
 section Equation
 
@@ -121,16 +132,8 @@ theorem isDGLAPGeneratorLogScaleEquation_perNucleus_iff (f : NuclearPdf nuc Flav
       CoefficientFunctional.convolve (C i j) (fun w => f.perNucleus j w Q2) xA =
         (nuc.massNumber : ℝ) ^ 2 *
           C i j fun z => f.perNucleon j (nuc.massNumber * xA / z) Q2 / z := by
-    rw [CoefficientFunctional.convolve_def, ← hsmul i j _ hA2]
-    refine congrArg (C i j) (funext fun z => ?_)
-    simp only [mellinTestFunction_eq_ite, perNucleus_apply, Pi.smul_apply, smul_eq_mul]
-    split_ifs with h
-    · rw [mul_div_assoc, mul_div_assoc]
-    · -- For `z < x_A` the parent momentum fraction `A x_A / z` is outside the support `(0, A]`.
-      have hz : (nuc.massNumber : ℝ) * z < nuc.massNumber * xA :=
-        mul_lt_mul_of_pos_left (not_le.mp h) hA
-      rw [f.perNucleon_eq_zero_of_notMem j _ Q2 (div_notMem_Ioc_of_mul_lt (mul_pos hA hxA) hz),
-        zero_div, mul_zero]
+    rw [CoefficientFunctional.convolve_def, f.mellinTestFunction_perNucleus j Q2 hxA,
+      hsmul i j _ hA2]
   have hrhs (i : Flavor) {xA : ℝ} (hxA : 0 < xA) (τ : ℝ) :
       dglapGeneratorRhsLogScale C αs f.perNucleus i xA τ =
         (nuc.massNumber : ℝ) ^ 2 * (αs (Real.exp τ) / (2 * Real.pi) *

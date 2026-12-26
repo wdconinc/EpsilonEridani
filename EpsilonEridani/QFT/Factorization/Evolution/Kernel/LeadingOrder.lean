@@ -251,13 +251,13 @@ theorem intervalIntegrable_pqg_regular_mul {φ : ℝ → ℝ} (hφ : IntervalInt
     IntervalIntegrable (fun z => (pqg c).regular z * φ z) volume 0 1 :=
   hφ.continuousOn_mul (continuous_pqg_regular c).continuousOn
 
-/-- The regular part `2 n_f T_F (z² + (1 - z)²)` of `2 n_f P_qg` is continuous, hence bounded on
-`[0, 1]`, so it is integrable against every function integrable on `[0, 1]`. -/
+/-- The regular part `2 n_f T_F (z² + (1 - z)²)` of `2 n_f P_qg` is, like that of `P_qg`,
+integrable against every function integrable on `[0, 1]`. -/
 theorem intervalIntegrable_pqgSinglet_regular_mul {φ : ℝ → ℝ}
     (hφ : IntervalIntegrable φ volume 0 1) :
     IntervalIntegrable (fun z => (pqgSinglet c).regular z * φ z) volume 0 1 := by
-  simpa only [pqgSinglet_regular] using
-    hφ.continuousOn_mul (g := fun z => 2 * c.nF * c.tF * (z ^ 2 + (1 - z) ^ 2)) (by fun_prop)
+  simpa only [pqgSinglet_def, KernelForm.smul_regular, mul_assoc] using
+    (intervalIntegrable_pqg_regular_mul c hφ).const_mul (2 * c.nF)
 
 /-- The regular part `2 C_A (-1 + (1 - z) / z + z (1 - z))` of `P_gg` is integrable against every
 `φ` for which `φ z / z` is integrable on `[0, 1]`. -/
