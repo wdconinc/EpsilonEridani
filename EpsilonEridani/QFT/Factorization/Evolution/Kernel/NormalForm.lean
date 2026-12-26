@@ -211,15 +211,21 @@ theorem pairing_apply_smul (P : KernelForm) (c : ℝ) (φ : ℝ → ℝ) :
   ring
 
 /-- A kernel in normal form is subtractive on test functions against which its regular part is
-integrable and whose integrands against `[1 / (1 - z)]₊` converge. -/
+integrable, provided that it has no plus part or the integrands of both test functions against
+`[1 / (1 - z)]₊` converge. -/
 theorem pairing_apply_sub (P : KernelForm) {φ ψ : ℝ → ℝ}
     (hφ : IntervalIntegrable (fun z => P.regular z * φ z) volume 0 1)
     (hψ : IntervalIntegrable (fun z => P.regular z * ψ z) volume 0 1)
-    (hφ' : IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1)
-    (hψ' : IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
+    (hplus : P.plusCoeff = 0 ∨
+      IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
+        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
     P.pairing (φ - ψ) = P.pairing φ - P.pairing ψ := by
-  simp only [pairing_def, plusOneMinus_sub hφ' hψ', Pi.sub_apply, mul_sub,
-    intervalIntegral.integral_sub hφ hψ]
+  have h : P.plusCoeff * plusOneMinus (φ - ψ) =
+      P.plusCoeff * plusOneMinus φ - P.plusCoeff * plusOneMinus ψ := by
+    rcases hplus with h0 | ⟨hφ', hψ'⟩
+    · simp only [h0, zero_mul, sub_zero]
+    · rw [plusOneMinus_sub hφ' hψ', mul_sub]
+  simp only [pairing_def, h, Pi.sub_apply, mul_sub, intervalIntegral.integral_sub hφ hψ]
   ring
 
 /-- The Mellin moment `M[P](N) = ⟨P, z ^ (N - 1)⟩` of a kernel, at a real index `N`. Quark

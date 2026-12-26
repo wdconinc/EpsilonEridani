@@ -96,8 +96,8 @@ converges absolutely as a double integral over the unit square. That holds for e
   and coupling is a solution, where the kernels act linearly; `loKernelMatrix_apply_sub` is that
   linearity for the leading-order kernels, `loKernelMatrix_apply_mellinTestFunction_sub` its form
   for the test functions of two densities, and
-  `IsDGLAPGeneratorLogScaleEquation.sub_loKernelMatrix` the resulting statement for them, in which
-  only the integrals of the plus distribution are required to converge.
+  `IsDGLAPGeneratorLogScaleEquation.sub_of_loKernelMatrix` the resulting statement for them, in
+  which only the integrals of the plus distribution are required to converge.
 * `IsDGLAPGeneratorLogScaleEquation.hasDerivAt_mellinMoment`: under a domination of the
   right-hand side, almost everywhere in `x` and locally uniformly in the scale, the moments of a
   solution are differentiable in the log scale with derivative the moment of the right-hand
@@ -269,8 +269,8 @@ theorem flavorBlindMatrix_pairing_apply_smul (Pqq Pqg Pgq Pgg : KernelForm) (s t
     (Pgq.pairing_apply_smul a φ) (Pgg.pairing_apply_smul a φ) s t
 
 /-- Every entry of the flavour-blind matrix of four kernels in normal form is subtractive on test
-functions against which the regular parts are integrable and whose integrands against
-`[1 / (1 - z)]₊` converge. -/
+functions against which the regular parts are integrable, provided that the entry has no plus part
+or the integrands of both test functions against `[1 / (1 - z)]₊` converge. -/
 theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t : Species Flavor)
     {φ ψ : ℝ → ℝ}
     (hqqφ : IntervalIntegrable (fun z => Pqq.regular z * φ z) volume 0 1)
@@ -281,15 +281,19 @@ theorem flavorBlindMatrix_pairing_apply_sub {Pqq Pqg Pgq Pgg : KernelForm} (s t 
     (hgqψ : IntervalIntegrable (fun z => Pgq.regular z * ψ z) volume 0 1)
     (hggφ : IntervalIntegrable (fun z => Pgg.regular z * φ z) volume 0 1)
     (hggψ : IntervalIntegrable (fun z => Pgg.regular z * ψ z) volume 0 1)
-    (hφ : IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1)
-    (hψ : IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
+    (hplus : flavorBlindMatrix Pqq.plusCoeff Pqg.plusCoeff Pgq.plusCoeff Pgg.plusCoeff s t = 0 ∨
+      IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
+        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1) :
     flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t (φ - ψ) =
       flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t φ -
         flavorBlindMatrix Pqq.pairing Pqg.pairing Pgq.pairing Pgg.pairing s t ψ :=
-  flavorBlindMatrix_induction (p := fun C : CoefficientFunctional => C (φ - ψ) = C φ - C ψ)
-    (sub_zero 0).symm
-    (Pqq.pairing_apply_sub hqqφ hqqψ hφ hψ) (Pqg.pairing_apply_sub hqgφ hqgψ hφ hψ)
-    (Pgq.pairing_apply_sub hgqφ hgqψ hφ hψ) (Pgg.pairing_apply_sub hggφ hggψ hφ hψ) s t
+  flavorBlindMatrix_induction₂
+    (p := fun (C : CoefficientFunctional) (a : ℝ) => a = 0 ∨
+      IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1 ∧
+        IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1 → C (φ - ψ) = C φ - C ψ)
+    (fun _ => (sub_zero 0).symm)
+    (Pqq.pairing_apply_sub hqqφ hqqψ) (Pqg.pairing_apply_sub hqgφ hqgψ)
+    (Pgq.pairing_apply_sub hgqφ hgqψ) (Pgg.pairing_apply_sub hggφ hggψ) s t hplus
 
 /-- Every entry of the leading-order kernel matrix depends only on the values of the test function
 on `(0, 1]`. -/
@@ -320,7 +324,8 @@ theorem loKernelMatrix_apply_sub (s t : Species Flavor) {φ ψ : ℝ → ℝ}
     (intervalIntegrable_pqg_regular_mul c hφ.of_div_id)
     (intervalIntegrable_pqg_regular_mul c hψ.of_div_id)
     (intervalIntegrable_pgq_regular_mul c hφ) (intervalIntegrable_pgq_regular_mul c hψ)
-    (intervalIntegrable_pgg_regular_mul c hφ) (intervalIntegrable_pgg_regular_mul c hψ) hφ' hψ'
+    (intervalIntegrable_pgg_regular_mul c hφ) (intervalIntegrable_pgg_regular_mul c hψ)
+    (Or.inr ⟨hφ', hψ'⟩)
 
 /-- Every entry of the leading-order kernel matrix is subtractive on the test functions at
 `0 < x ≤ 1` of two densities for which the integral of the plus distribution `[1 / (1 - z)]₊` in
@@ -627,7 +632,7 @@ generator equation of the leading-order kernels with the same coupling, then so 
 provided that the integral of the plus distribution `[1 / (1 - z)]₊` in the convolution converges
 for both families, at every `0 < x ≤ 1` and every scale; the remaining integrals then converge as
 well. -/
-theorem IsDGLAPGeneratorLogScaleEquation.sub_loKernelMatrix {Flavor : Type} [Fintype Flavor]
+theorem IsDGLAPGeneratorLogScaleEquation.sub_of_loKernelMatrix {Flavor : Type} [Fintype Flavor]
     [DecidableEq Flavor] (c : ColorFactors) {αs : RunningCoupling}
     {f g : Species Flavor → ℝ → ℝ → ℝ}
     (hf : IsDGLAPGeneratorLogScaleEquation (loKernelMatrix c) αs f)
