@@ -81,11 +81,10 @@ theorem MemLp.integral_integral_norm_inner_sq_eq_sum_sum {𝕜 α E ι : Type*} 
       ∑ i, ∑ j, ‖∫ x, ⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜 ∂μ‖ ^ 2 := by
   have hint (i j) : Integrable (fun x ↦ ⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜) μ :=
     (hf.const_inner (b i)).integrable_mul (hf.inner_const (b j))
-  let T (i j) : 𝕜 := ∫ x, ⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜 ∂μ
-  have hT (i j) : ((‖T i j‖ ^ 2 : ℝ) : 𝕜) = T i j * T j i := by
-    have hconj : T j i = starRingEnd 𝕜 (T i j) := by
-      simp only [T, ← integral_conj, map_mul, inner_conj_symm, mul_comm]
-    rw [hconj, RCLike.mul_conj, RCLike.ofReal_pow]
+  have hentry (i j) : ((‖∫ x, ⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜 ∂μ‖ ^ 2 : ℝ) : 𝕜) =
+      (∫ x, ⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜 ∂μ) * ∫ x, ⟪b j, f x⟫_𝕜 * ⟪f x, b i⟫_𝕜 ∂μ := by
+    rw [RCLike.ofReal_pow, ← RCLike.mul_conj, ← integral_conj]
+    simp only [map_mul, inner_conj_symm, mul_comm]
   have hexp (x y : α) : ((‖⟪f x, f y⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) =
       ∑ i, ∑ j, (⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜) * (⟪b j, f y⟫_𝕜 * ⟪f y, b i⟫_𝕜) := by
     rw [RCLike.ofReal_pow, ← RCLike.mul_conj, inner_conj_symm, ← b.sum_inner_mul_inner (f x),
@@ -93,18 +92,17 @@ theorem MemLp.integral_integral_norm_inner_sq_eq_sum_sum {𝕜 α E ι : Type*} 
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
   have hinner (x : α) : ∫ y, ∑ i, ∑ j, (⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜) *
       (⟪b j, f y⟫_𝕜 * ⟪f y, b i⟫_𝕜) ∂μ =
-        ∑ i, ∑ j, (⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜) * T j i := by
+        ∑ i, ∑ j, (⟪b i, f x⟫_𝕜 * ⟪f x, b j⟫_𝕜) * ∫ y, ⟪b j, f y⟫_𝕜 * ⟪f y, b i⟫_𝕜 ∂μ := by
     rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ (hint j i).const_mul _]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [integral_finsetSum _ fun j _ ↦ (hint j i).const_mul _]
-    simp only [integral_const_mul, T]
-  change _ = ∑ i, ∑ j, ‖T i j‖ ^ 2
+    simp only [integral_const_mul]
   apply RCLike.ofReal_injective (K := 𝕜)
-  simp only [← integral_ofReal, hexp, RCLike.ofReal_sum, hT, hinner]
+  simp only [← integral_ofReal, hexp, RCLike.ofReal_sum, hentry, hinner]
   rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ (hint i j).mul_const _]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [integral_finsetSum _ fun j _ ↦ (hint i j).mul_const _]
-  simp only [integral_mul_const, T]
+  simp only [integral_mul_const]
 
 /-- **The Welch bound for integrals.** A square-integrable function `f` with values in an inner
 product space of dimension `d` over `𝕜` satisfies

@@ -36,9 +36,9 @@ Poisson kernel has
 
 and on the transverse plane the double integral is at least `(∫ ‖q‖² ∂ν)² / 2`. At every path length
 `ℓ ≥ 0` the fourth moment is therefore at least `2 ⟨p⊥²⟩² + ℓ ∫ ‖q‖⁴ ∂ν`, where `2 ⟨p⊥²⟩²` is its
-value for the Gaussian kernel. The excess `ℓ ∫ ‖q‖⁴ ∂ν` is positive, and the inequality with the
-Gaussian value strict, when `ℓ > 0` and `ν` has nonzero mass away from `q = 0`. No azimuthal
-symmetry beyond `∫ q ∂ν = 0` is needed.
+value for the Gaussian kernel. The excess over the Gaussian value is thus at least `ℓ ∫ ‖q‖⁴ ∂ν`.
+This lower bound is positive, and the inequality with the Gaussian value strict, when `ℓ > 0` and
+`ν` has nonzero mass away from `q = 0`. No azimuthal symmetry beyond `∫ q ∂ν = 0` is needed.
 
 Transverse sizes `r` are conjugate to transverse momenta through Mathlib's `MeasureTheory.charFun`,
 `∫ exp (i ⟪p, r⟫)`, without the factor `2π` of `TauCeti.fourierAtom`.
