@@ -37,19 +37,21 @@ Two properties follow from the final-state sum.
   of its momentum: `x ≤ ξ ≤ 1`. The states with `x > 0` have `0 < β ≤ 1` and `0 < ξ ≤ 1`. For these
   states the mass threshold of the target-like system gives `t ≤ 0`
   (`IsTargetLike.minkowskiProduct_sub_self_nonpos`).
-* **Reduction.** If target selections partition the final states, the diffractive densities add up
-  to the inclusive one at `x = ξ β`, `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ`. Each `Dᵢ` identifies
-  its own target-like system.
+* **Reduction.** If countably many target selections partition the final states, the diffractive
+  spectra in the physical region, as measures in `x = ξ β`, add up to the inclusive one on `(0, 1]`.
+  If, on these sets, the inclusive spectrum is σ-finite and every diffractive one is absolutely
+  continuous, `f(x) = ∑ᵢ ∫ dξ dt Dᵢ(x / ξ, ξ, t) / ξ` for almost every `x`. Each `Dᵢ` has its `P'`.
 
 The densities of squared matrix elements, `diffractiveDensity` and the inclusive `quarkDensity`, are
-those of the physical scheme, and they are non-negative. The reduction is a statement about them.
+those of the physical scheme, and they are non-negative. The formula for `f(x)` is about them.
 The diffractive parton distributions in another scheme are obtained from `diffractiveDensity` by the
 finite renormalisation in `β` that defines the scheme (`PDF.FactorizationScheme`), which is the same
 at every `(ξ, t)` and for every target selection. They also vanish outside the physical region
 `0 < β ≤ 1`, `0 < ξ ≤ 1`, `t ≤ 0`, but non-negativity is only asserted in the physical scheme.
 
-The change of scheme acts at fixed `(ξ, t)`, which is a null set for the spectrum, so it acts on a
-chosen version of the density (`DiffractiveDensityVersion`).
+The change of scheme acts at fixed `(ξ, t)`. The points with given `(ξ, t)` are a null set for the
+Lebesgue measure in `(β, ξ, t)`, so a density that is fixed only almost everywhere has no determined
+values there. The change of scheme acts on a chosen version (`DiffractiveDensityVersion`).
 
 As for the inclusive density, the dressed field and the existence of a Lebesgue density are inputs,
 and the states with `x < 0` belong to the antiquark distribution.
@@ -343,7 +345,7 @@ section Scheme
 variable {Flavor : Type}
 
 /-- A version of the diffractive densities of a flavour- and scale-dependent family `A` of
-amplitudes. A density is determined by the spectrum only up to null sets of values of `(β, ξ, t)`,
+amplitudes. A density is determined by the spectrum only up to Lebesgue-null sets of `(β, ξ, t)`,
 while a change of scheme acts on functions of `β` at fixed `(ξ, t)`, and a plus distribution also
 involves their values at single points. The version, such as a continuous one, is therefore part of
 the data. -/
