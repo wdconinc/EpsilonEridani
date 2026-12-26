@@ -46,8 +46,8 @@ intermediate state that decays to two bodies, and over the invariant mass of a d
 * `twoBodyRestMomenta` parametrizes the pair of final momenta by direction.
 * `twoBodyRestMeasure` transports the scaled solid-angle measure to the momentum pair.
 * `lintegral_twoBodyRestMeasure` expresses integration against the measure as an angular integral.
-* `ae_add_eq_and_onShell_twoBodyRestMeasure` gives momentum conservation and both mass-shell
-  conditions almost everywhere.
+* `ae_add_eq_and_onShell_twoBodyRestMeasure` gives momentum conservation and both
+  nonnegative-energy mass-shell conditions almost everywhere.
 * `setLIntegral_Ioi_lintegral_twoBodyRestMeasure` recovers the product of the one-body weights
   on the chart `(p,-p)` by integrating over the total rest energy.
 * `twoBodyRestMeasure_apply_univ` and `twoBodyRestMeasure_zero_zero_apply_univ` give the
@@ -57,8 +57,8 @@ intermediate state that decays to two bodies, and over the invariant mass of a d
   from the rest frame.
 * `measurePreserving_smul_twoBodyMeasure_of_isOrthochronous` is its covariance under orthochronous
   Lorentz transformations.
-* `ae_add_eq_and_onShell_twoBodyMeasure` gives momentum conservation and both mass-shell
-  conditions almost everywhere, and `twoBodyMeasure_apply_univ` the total mass.
+* `ae_add_eq_and_onShell_twoBodyMeasure` gives momentum conservation and both nonnegative-energy
+  mass-shell conditions almost everywhere, and `twoBodyMeasure_apply_univ` the total mass.
 * `twoBodyMeasure_eq_smul_map` is the solid-angle form of the measure above threshold, and
   `lintegral_twoBodyMeasure` expresses integration against the measure as an angular integral.
 * `measurable_twoBodyMeasure` is joint measurability in the total momentum and the two masses.
@@ -193,21 +193,25 @@ theorem twoBodyRestMomenta_fst_add_snd {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (
     (sqrt_add_sqrt_twoBodyMomentum_eq_of_lt h₁ h₂ hM)
 
 /-- Almost every momentum pair in the rest-frame measure conserves momentum and lies on both
-mass shells. -/
+nonnegative-energy mass shells. -/
 theorem ae_add_eq_and_onShell_twoBodyRestMeasure {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) :
     ∀ᵐ q ∂twoBodyRestMeasure M m₁ m₂,
       q.1 + q.2 = Lorentz.Vector.ofTimeAndSpatial M 0 ∧
-        ⟪q.1, q.1⟫ₘ = m₁ ^ 2 ∧ ⟪q.2, q.2⟫ₘ = m₂ ^ 2 := by
+        ⟪q.1, q.1⟫ₘ = m₁ ^ 2 ∧ 0 ≤ q.1.timeComponent ∧
+        ⟪q.2, q.2⟫ₘ = m₂ ^ 2 ∧ 0 ≤ q.2.timeComponent := by
   by_cases hM : m₁ + m₂ < M
   · rw [twoBodyRestMeasure_eq_smul_map hM]
     have hsq : Measurable (fun p : Lorentz.Vector 3 => ⟪p, p⟫ₘ) := by fun_prop
+    have htime : Measurable (fun p : Lorentz.Vector 3 => p.timeComponent) := by fun_prop
     refine Measure.ae_smul_measure ((ae_map_iff
       (measurable_twoBodyRestMomenta_left M m₁ m₂).aemeasurable ?_).2 ?_) _
     · exact (measurableSet_eq_fun (measurable_fst.add measurable_snd) measurable_const).inter
         ((measurableSet_eq_fun (hsq.comp measurable_fst) measurable_const).inter
-          (measurableSet_eq_fun (hsq.comp measurable_snd) measurable_const))
+          ((measurableSet_le measurable_const (htime.comp measurable_fst)).inter
+            ((measurableSet_eq_fun (hsq.comp measurable_snd) measurable_const).inter
+              (measurableSet_le measurable_const (htime.comp measurable_snd)))))
     · exact Filter.Eventually.of_forall fun u => ⟨twoBodyRestMomenta_fst_add_snd h₁ h₂ hM u,
-        by simp [twoBodyRestMomenta_def]⟩
+        by simp [twoBodyRestMomenta_def, onShellEnergy_nonneg]⟩
   · rw [twoBodyRestMeasure_eq_zero_of_le (le_of_not_gt hM)]
     simp
 
@@ -449,25 +453,38 @@ theorem measurePreserving_smul_twoBodyMeasure_of_isOrthochronous {Λ : LorentzGr
     rw [twoBodyMeasure_eq_zero_of_notMem_interiorFutureLightCone h,
       twoBodyMeasure_eq_zero_of_notMem_interiorFutureLightCone h', Measure.map_zero]
 
-/-- Almost every pair of momenta in the two-body measure adds up to the total momentum and lies on
-both mass shells. -/
+/-- Almost every pair of momenta in the two-body measure adds up to the total momentum and lies
+on both nonnegative-energy mass shells. -/
 theorem ae_add_eq_and_onShell_twoBodyMeasure {m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂)
     (P : Lorentz.Vector 3) :
     ∀ᵐ q ∂twoBodyMeasure P m₁ m₂,
-      q.1 + q.2 = P ∧ ⟪q.1, q.1⟫ₘ = m₁ ^ 2 ∧ ⟪q.2, q.2⟫ₘ = m₂ ^ 2 := by
+      q.1 + q.2 = P ∧ ⟪q.1, q.1⟫ₘ = m₁ ^ 2 ∧ 0 ≤ q.1.timeComponent ∧
+        ⟪q.2, q.2⟫ₘ = m₂ ^ 2 ∧ 0 ≤ q.2.timeComponent := by
   by_cases h : P ∈ Lorentz.Vector.interiorFutureLightCone 0
   · replace h := Lorentz.Vector.mem_interiorFutureLightCone_zero_iff.1 h
     rw [twoBodyMeasure_eq_map_generalizedBoost h.2]
+    have htime : Measurable (fun p : Lorentz.Vector 3 => p.timeComponent) := by fun_prop
     refine (ae_map_iff (measurable_const_smul _).aemeasurable ?_).2 ?_
     · exact (measurableSet_eq_fun (measurable_fst.add measurable_snd) measurable_const).inter
         ((measurableSet_eq_fun (by fun_prop) measurable_const).inter
-          (measurableSet_eq_fun (by fun_prop) measurable_const))
+          ((measurableSet_le measurable_const (htime.comp measurable_fst)).inter
+            ((measurableSet_eq_fun (by fun_prop) measurable_const).inter
+              (measurableSet_le measurable_const (htime.comp measurable_snd)))))
     · filter_upwards [ae_add_eq_and_onShell_twoBodyRestMeasure (M := √⟪P, P⟫ₘ) h₁ h₂] with q hq
-      refine ⟨?_, ?_, ?_⟩
+      have hcone {r : Lorentz.Vector 3} (hr : 0 ≤ ⟪r, r⟫ₘ) (hr0 : 0 ≤ r.timeComponent) :
+          0 ≤ (LorentzGroup.generalizedBoost 0 P.velocity • r).timeComponent :=
+        (Lorentz.Vector.causallyFollows_zero_iff.1 (PoincareGroup.causallyFollows_zero_smul
+          (LorentzGroup.generalizedBoost_isOrthochronous 0 P.velocity)
+          (Lorentz.Vector.causallyFollows_zero_iff.2 ⟨hr, hr0⟩))).2
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩
       · rw [Prod.smul_fst, Prod.smul_snd, ← smul_add, hq.1,
           LorentzGroup.generalizedBoost_zero_velocity_smul h.1 h.2]
       · rw [Prod.smul_fst, Lorentz.Vector.minkowskiProduct_invariant, hq.2.1]
-      · rw [Prod.smul_snd, Lorentz.Vector.minkowskiProduct_invariant, hq.2.2]
+      · rw [Prod.smul_fst]
+        exact hcone (by rw [hq.2.1]; positivity) hq.2.2.1
+      · rw [Prod.smul_snd, Lorentz.Vector.minkowskiProduct_invariant, hq.2.2.2.1]
+      · rw [Prod.smul_snd]
+        exact hcone (by rw [hq.2.2.2.1]; positivity) hq.2.2.2.2
   · simp [h]
 
 /-- The total mass of the two-body measure above threshold, `p / (4π √(P²))` with `p` the
