@@ -343,12 +343,12 @@ lemma minkowskiProduct_pPrime_normalizedLightConeDirection_eq :
     ⟪K.pPrime, K.normalizedLightConeDirection⟫ₘ = 1 - K.skewness :=
   (minkowskiProduct_symm _ _).trans K.minkowskiProduct_normalizedLightConeDirection_pPrime_eq
 
-/-- The relative phase of the outgoing and incoming states under a translation by `c n̂` is
-`exp(2 i ξ c)`. -/
-lemma conj_exp_pPrime_mul_exp_p (c : ℝ) :
-    conj (Complex.exp (↑⟪K.pPrime, c • K.normalizedLightConeDirection⟫ₘ * Complex.I)) *
-      Complex.exp (↑⟪K.p, c • K.normalizedLightConeDirection⟫ₘ * Complex.I) =
-      Complex.exp (↑(2 * K.skewness * c) * Complex.I) := by
+/-- The relative phase of the outgoing and incoming states under a translation by half the
+light-cone separation `s n̂` is `exp(i ξ s)`. -/
+lemma conj_exp_pPrime_mul_exp_p (s : ℝ) :
+    conj (Complex.exp (↑⟪K.pPrime, (s / 2) • K.normalizedLightConeDirection⟫ₘ * Complex.I)) *
+      Complex.exp (↑⟪K.p, (s / 2) • K.normalizedLightConeDirection⟫ₘ * Complex.I) =
+      Complex.exp (↑(K.skewness * s) * Complex.I) := by
   rw [← Complex.exp_conj, ← Complex.exp_add]
   simp only [map_smul, smul_eq_mul, K.minkowskiProduct_pPrime_normalizedLightConeDirection_eq,
     K.minkowskiProduct_p_normalizedLightConeDirection_eq, map_mul, Complex.conj_ofReal,

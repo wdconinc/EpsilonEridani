@@ -13,7 +13,8 @@ import EpsilonEridani.Mathematics.Analysis.Fourier.FourierTransformExtensions
 
 Mathlib's Fourier transform uses frequency in cycles per unit. These formulas express the
 transform and the inverse-transform pairing with the phase in radians. In this normalisation the
-derivative of the inverse-transform pairing is `i` times the pairing of `x φ(x)`.
+derivative of the inverse-transform pairing is `i` times the pairing of `x φ(x)`, and the pairing is
+again a test function.
 -/
 
 public section
@@ -60,5 +61,17 @@ theorem _root_.SchwartzMap.hasDerivAt_integral_cexp_mul_I_mul (φ : 𝓢(ℝ, �
     (φ.integrable_pow_mul volume 1).mono (by fun_prop) (.of_forall fun x => by simp)
   simpa only [smul_eq_mul, Complex.real_smul] using
     Real.hasDerivAt_integral_cexp_mul_I_smul φ.integrable hxφ s
+
+/-- The Fourier integral of a Schwartz function with phase `exp(i x s)` is again a test function in
+`s`: its product with any function integrable against all Schwartz functions is integrable. -/
+theorem _root_.SchwartzMap.integrable_integral_cexp_mul_I_mul_mul (φ : 𝓢(ℝ, ℂ)) {μ : Measure ℝ}
+    {q : ℝ → ℂ} (hq : ∀ χ : 𝓢(ℝ, ℂ), Integrable (fun s => χ s * q s) μ) :
+    Integrable (fun s : ℝ => (∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * φ x) * q s) μ := by
+  refine ((hq (𝓕⁻ (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.smulLeft
+    (Units.mk0 (2 * Real.pi) (by positivity))) φ))).const_mul (2 * (Real.pi : ℂ))).congr
+    (.of_forall fun s => ?_)
+  simp only [SchwartzMap.fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply]
+  have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by simp [Real.pi_ne_zero]
+  rw [mul_assoc (2 * (Real.pi : ℂ))⁻¹, mul_inv_cancel_left₀ hpi]
 
 end EpsilonEridani

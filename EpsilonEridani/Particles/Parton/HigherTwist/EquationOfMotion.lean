@@ -76,7 +76,7 @@ noncomputable section
 namespace EpsilonEridani.Particles.Parton.HigherTwist
 
 open MeasureTheory Lorentz.Vector Fermion Fermion.Dirac LinearMap.BilinForm GPD
-open scoped InnerProductSpace ComplexConjugate FourierTransform
+open scoped InnerProductSpace ComplexConjugate
 
 variable {Flavor H C G : Type*} [AddCommGroup H] [Module ℂ H]
   [NormedAddCommGroup C] [InnerProductSpace ℂ C] [Group G]
@@ -385,9 +385,8 @@ theorem transverseDiracLightConeProfile_eq_exp_mul_quarkBilocalTransverseDirac (
       Complex.exp (↑(K.skewness * s) * Complex.I) * quarkBilocalTransverseDirac L W ρ ψ A f 0
         (s • K.normalizedLightConeDirection) v.val u.val := by
   rw [transverseDiracLightConeProfile_def, quarkBilocalTransverseDirac_translate L W ρ ψ A f v u
-    _ _ ((s / 2) • K.normalizedLightConeDirection) (hW _) (hv _ _) (hu _),
-    K.conj_exp_pPrime_mul_exp_p, ← add_smul, ← add_smul, neg_add_cancel, add_halves, zero_smul,
-    mul_right_comm, mul_div_cancel₀ _ (two_ne_zero' ℝ), mul_comm s]
+    _ _ ((s / 2) • K.normalizedLightConeDirection) (hW _) (hv _ _) (hu _)]
+  simp only [K.conj_exp_pPrime_mul_exp_p, ← add_smul, neg_add_cancel, zero_smul, add_halves]
 
 /-- The equation of motion for the light-cone profile of the bad quark component. The first term
 is the derivative of the relative translation phase of the two states. -/
@@ -499,23 +498,15 @@ theorem smulLeftCLM_quarkCorrelator_mul_badProjector_apply
         m * quarkCorrelator W ρ ψ (A * gammaMatrix L.nMinus) f K v u Dm hm φ) := by
   have hx : (fun x : ℝ => (x : ℂ)).HasTemperateGrowth := by fun_prop
   have hxξ : (fun x : ℝ => (x : ℂ) + K.skewness).HasTemperateGrowth := by fun_prop
-  -- The light-cone Fourier integral of a test function is again a test function.
-  have hF {q : ℝ → ℂ} (hq : ∀ χ : SchwartzMap ℝ ℂ, Integrable fun s => χ s * q s)
-      (χ : SchwartzMap ℝ ℂ) :
-      Integrable fun s : ℝ => (∫ x : ℝ, Complex.exp (↑(x * s) * Complex.I) * χ x) * q s := by
-    refine ((hq (𝓕⁻ (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.smulLeft
-      (Units.mk0 (2 * Real.pi) (by positivity))) χ))).const_mul (2 * (Real.pi : ℂ))).congr
-      (.of_forall fun s => ?_)
-    have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
-    simp only [SchwartzMap.fourierInv_compCLMOfContinuousLinearEquiv_two_pi_apply]
-    rw [mul_assoc (2 * (Real.pi : ℂ))⁻¹, mul_inv_cancel_left₀ (mul_ne_zero two_ne_zero hpi)]
   have hbad' := fun χ => ((representsQuarkLightConeProfile_iff W ρ ψ _ f K v u).1 hbad χ).1
   have hm' := fun χ => ((representsQuarkLightConeProfile_iff W ρ ψ _ f K v u).1 hm χ).1
   have hparts := integral_add_skewness_mul_quarkLightConeProfile_mul_badProjector
-    (A := A) hW hv hu hn h φ.hasDerivAt_integral_cexp_mul_I_mul (hF hbad' φ)
+    (A := A) hW hv hu hn h φ.hasDerivAt_integral_cexp_mul_I_mul
+    (φ.integrable_integral_cexp_mul_I_mul_mul hbad')
     (by simpa only [SchwartzMap.smulLeftCLM_apply_apply hx, smul_eq_mul] using
-      hF hbad' (SchwartzMap.smulLeftCLM ℂ (fun x : ℝ => (x : ℂ)) φ))
-    (hF hD φ) (hF hm' φ)
+      (SchwartzMap.smulLeftCLM ℂ (fun x : ℝ => (x : ℂ))
+        φ).integrable_integral_cexp_mul_I_mul_mul hbad')
+    (φ.integrable_integral_cexp_mul_I_mul_mul hD) (φ.integrable_integral_cexp_mul_I_mul_mul hm')
   have hphase (χ : SchwartzMap ℝ ℂ) (s : ℝ) :
       Integrable fun x : ℝ => Complex.exp (↑(x * s) * Complex.I) * χ x :=
     χ.integrable.cexp_mul_I_smul s

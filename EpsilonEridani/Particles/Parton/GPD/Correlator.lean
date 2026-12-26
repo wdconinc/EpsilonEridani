@@ -486,9 +486,8 @@ theorem quarkLightConeProfile_eq_exp_mul_quarkBilocal
     quarkLightConeProfile W ρ ψ A f K v u s = Complex.exp (↑(K.skewness * s) * Complex.I) *
       quarkBilocal W ρ ψ A f 0 (s • K.normalizedLightConeDirection) v.val u.val := by
   rw [quarkLightConeProfile_def, quarkBilocal_translate W ρ ψ A f v u _ _
-    ((s / 2) • K.normalizedLightConeDirection) (hW _ _ _) (hv _ _) (hu _ _),
-    K.conj_exp_pPrime_mul_exp_p, ← add_smul, ← add_smul, neg_add_cancel, add_halves, zero_smul,
-    mul_right_comm, mul_div_cancel₀ _ (two_ne_zero' ℝ), mul_comm s]
+    ((s / 2) • K.normalizedLightConeDirection) (hW _ _ _) (hv _ _) (hu _ _)]
+  simp only [K.conj_exp_pPrime_mul_exp_p, ← add_smul, neg_add_cancel, zero_smul, add_halves]
 
 /-- Taking the spin adjoint and exchanging the hadron momenta and states conjugates and
 reflects the profile. -/
