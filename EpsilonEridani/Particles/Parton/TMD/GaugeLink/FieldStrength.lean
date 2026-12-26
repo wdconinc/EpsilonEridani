@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
 # The field strength of a gauge link and the variation of a straight link
@@ -27,7 +28,8 @@ link around the closed path `x → x + ε v → x + ε v + s n → x + s n → x
 
 `GaugeLink.rectangleLink` is the link around that path, and `GaugeLink.HasFieldStrengthAt` says that
 its mixed second derivative at `x`, first in `ε` and then in `s`, is `i E`, so `E` is
-`g F(n, v)(x)` in the given representation.
+`g F(n, v)(x)` in the given representation. This is a condition on arbitrarily small parallelograms
+at `x` only.
 
 The main result integrates this along a segment of finite length. Displacing the segment from `x`
 to `x + s n` sideways by `ε v` changes the link by an insertion of the field strength at every point
@@ -35,6 +37,8 @@ of the segment, transported back to `x`:
 
 `∂_ε (holonomy) = i ∫₀ˢ dt 𝒲[x, x + t n] g F(n, v)(x + t n) 𝒲[x + t n, x]`.
 
+That the link of a finite segment can be differentiated in `ε` at all is part of the result: a long
+parallelogram is subdivided into short ones, for which the local condition applies.
 This is the first-order form of the non-abelian Stokes theorem. It turns the transverse
 derivative of a bilocal light-cone operator into a quark-gluon-quark operator.
 
@@ -48,6 +52,8 @@ derivative of a bilocal light-cone operator into a quark-gluon-quark operator.
 * `GaugeLink.HasFieldStrengthAt.unique`, `GaugeLink.HasFieldStrengthAt.smul`,
   `GaugeLink.HasFieldStrengthAt.of_conj`: uniqueness, gauge covariance and translation covariance.
 * `GaugeLink.rectangleLink_add_smul`: the link around a subdivided parallelogram.
+* `GaugeLink.differentiableAt_rectangleLink`: differentiability in the width passes from short
+  parallelograms to long ones.
 * `GaugeLink.hasDerivAt_rectangleLink`: the variation of a straight link.
 * `GaugeLink.hasFieldStrengthAt_ofBilin`: the linear abelian potential `A(z) · w = B z w` has the
   constant field strength `B n v - B v n`.
@@ -66,6 +72,7 @@ noncomputable section
 namespace EpsilonEridani.Particles.Parton.TMD.GaugeLink
 
 open MeasureTheory
+open scoped Topology
 
 variable {V G : Type*} [AddCommGroup V] [Module ℝ V] [Group G] (W : GaugeLink V G)
 
@@ -119,17 +126,20 @@ theorem rectangleLink_add_smul (x n v : V) (s t : ℝ) :
 variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸] (ρ : G →* 𝔸)
 
 /-- The gauge link `W` has the field strength `E = g F(n, v) = g n^μ v^ν F_{μν}` at `x` in the
-representation `ρ`: the link around the parallelogram with sides `ε v` and `s n` at `x` is
-differentiable in `ε` at `0` for every `s`, and the derivative of the result in `s` at `0` is `i E`.
-The convention is `W = P exp(-i g ∫ A · dz)`. -/
+representation `ρ`: for all sufficiently small `s` the link around the parallelogram with sides
+`ε v` and `s n` at `x` is differentiable in `ε` at `0`, and the derivative of the result in `s` at
+`0` is `i E`. Only the germ of the link around small parallelograms at `x` enters; for segments of
+finite length see `hasDerivAt_rectangleLink`. The convention is `W = P exp(-i g ∫ A · dz)`. -/
 def HasFieldStrengthAt (n v : V) (E : 𝔸) (x : V) : Prop :=
-  ∃ h : ℝ → 𝔸, (∀ s : ℝ, HasDerivAt (fun ε : ℝ => ρ (W.rectangleLink x (s • n) (ε • v))) (h s) 0) ∧
+  ∃ h : ℝ → 𝔸,
+    (∀ᶠ s : ℝ in 𝓝 0, HasDerivAt (fun ε : ℝ => ρ (W.rectangleLink x (s • n) (ε • v))) (h s) 0) ∧
     HasDerivAt h (Complex.I • E) 0
 
 theorem hasFieldStrengthAt_iff {n v : V} {E : 𝔸} {x : V} :
     W.HasFieldStrengthAt ρ n v E x ↔
       ∃ h : ℝ → 𝔸,
-        (∀ s : ℝ, HasDerivAt (fun ε : ℝ => ρ (W.rectangleLink x (s • n) (ε • v))) (h s) 0) ∧
+        (∀ᶠ s : ℝ in 𝓝 0,
+          HasDerivAt (fun ε : ℝ => ρ (W.rectangleLink x (s • n) (ε • v))) (h s) 0) ∧
         HasDerivAt h (Complex.I • E) 0 := Iff.rfl
 
 variable {W ρ} {n v x : V} {E E' : 𝔸}
@@ -139,8 +149,9 @@ theorem HasFieldStrengthAt.unique (h : W.HasFieldStrengthAt ρ n v E x)
     (h' : W.HasFieldStrengthAt ρ n v E' x) : E = E' := by
   obtain ⟨k, hk, hE⟩ := h
   obtain ⟨k', hk', hE'⟩ := h'
-  obtain rfl : k = k' := funext fun s => (hk s).unique (hk' s)
-  exact smul_right_injective 𝔸 Complex.I_ne_zero (hE.unique hE')
+  have hkk' : k =ᶠ[𝓝 0] k' := by
+    filter_upwards [hk, hk'] with s hs hs' using hs.unique hs'
+  exact smul_right_injective 𝔸 Complex.I_ne_zero (hE.unique (hE'.congr_of_eventuallyEq hkk'))
 
 /-- If the links around the parallelograms at `y` are those at `x` conjugated by an invertible
 `a`, then the field strengths are conjugated by `a`. For a link which is covariant under
@@ -151,8 +162,8 @@ theorem HasFieldStrengthAt.of_conj {W' : GaugeLink V G} {y : V} {a b : 𝔸}
       a * ρ (W.rectangleLink x (s • n) (ε • v)) * b) :
     W'.HasFieldStrengthAt ρ n v (a * E * b) y := by
   obtain ⟨k, hk, hE⟩ := h
-  refine ⟨fun s => a * k s * b, fun s => ?_, ?_⟩
-  · simpa only [hW] using ((hk s).const_mul a).mul_const b
+  refine ⟨fun s => a * k s * b, hk.mono fun s hs => ?_, ?_⟩
+  · simpa only [hW] using (hs.const_mul a).mul_const b
   · simpa only [mul_smul_comm, smul_mul_assoc] using (hE.const_mul a).mul_const b
 
 /-- **Gauge covariance**: the field strength transforms in the adjoint. -/
@@ -160,28 +171,67 @@ theorem HasFieldStrengthAt.smul (h : W.HasFieldStrengthAt ρ n v E x) (Ω : V �
     (Ω • W).HasFieldStrengthAt ρ n v (ρ (Ω x) * E * ρ (Ω x)⁻¹) x :=
   h.of_conj fun s ε => by rw [rectangleLink_smul, map_mul, map_mul]
 
+/-- **From short to long parallelograms.** If at every point of the line `x + t n` the links around
+all sufficiently short parallelograms are differentiable in the width at zero width, then so is the
+link around a parallelogram of any length. No uniformity in `t` is assumed. -/
+theorem differentiableAt_rectangleLink [HasSummableGeomSeries 𝔸]
+    (h : ∀ t : ℝ, ∀ᶠ s : ℝ in 𝓝 0,
+      DifferentiableAt ℝ (fun ε : ℝ => ρ (W.rectangleLink (x + t • n) (s • n) (ε • v))) 0) (s : ℝ) :
+    DifferentiableAt ℝ (fun ε : ℝ => ρ (W.rectangleLink x (s • n) (ε • v))) 0 := by
+  -- By subdivision, differentiability at length `t` is a locally constant property of `t`.
+  let P (t : ℝ) : Prop :=
+    DifferentiableAt ℝ (fun ε : ℝ => ρ (W.rectangleLink x (t • n) (ε • v))) 0
+  have hP : IsLocallyConstant P := by
+    refine (IsLocallyConstant.iff_eventually_eq P).2 fun t => ?_
+    rw [← map_add_left_nhds_zero t, Filter.eventually_map]
+    filter_upwards [h t] with r hr
+    let g (ε : ℝ) : G := W x (x + t • n) * W.rectangleLink (x + t • n) (r • n) (ε • v) *
+      W (x + t • n) x
+    have hg : DifferentiableAt ℝ (fun ε => ρ (g ε)) 0 := by
+      simpa only [g, map_mul] using (hr.const_mul (ρ (W x (x + t • n)))).mul_const
+        (ρ (W (x + t • n) x))
+    have hg' : DifferentiableAt ℝ (fun ε => ρ (g ε)⁻¹) 0 := by
+      have hinv (a : G) : ρ a⁻¹ = Ring.inverse (ρ a) := by
+        rw [← ρ.coe_toHomUnits a, Ring.inverse_unit, ← map_inv, ρ.coe_toHomUnits]
+      simpa only [hinv] using hg.inverse ((Group.isUnit (g 0)).map ρ)
+    have hadd (ε : ℝ) : W.rectangleLink x ((t + r) • n) (ε • v) =
+        W.rectangleLink x (t • n) (ε • v) * g ε := W.rectangleLink_add_smul x n (ε • v) t r
+    refine propext ⟨fun hd => ?_, fun hd => ?_⟩
+    · simpa [hadd, ← map_mul] using hd.fun_mul hg'
+    · simpa only [P, hadd, map_mul] using hd.fun_mul hg
+  have h0 : P 0 := by simp [P]
+  exact (hP.apply_eq_of_preconnectedSpace 0 s).mp h0
+
 /-- The first-order variation `k s` of the link of the segment from `x` to `x + s n` under a
 sideways displacement along `v` exists, vanishes at `s = 0`, and grows with the length of the
 segment at the rate `i 𝒲[x, x + s n] g F(n, v)(x + s n) 𝒲[x + s n, x]`. -/
-theorem exists_hasDerivAt_rectangleLink {E : ℝ → 𝔸}
+theorem exists_hasDerivAt_rectangleLink [HasSummableGeomSeries 𝔸] {E : ℝ → 𝔸}
     (h : ∀ t : ℝ, W.HasFieldStrengthAt ρ n v (E t) (x + t • n)) :
     ∃ k : ℝ → 𝔸, k 0 = 0 ∧
       (∀ s : ℝ, HasDerivAt (fun ε : ℝ => ρ (W.rectangleLink x (s • n) (ε • v))) (k s) 0) ∧
       ∀ s : ℝ, HasDerivAt k
         (Complex.I • (ρ (W x (x + s • n)) * E s * ρ (W (x + s • n) x))) s := by
-  obtain ⟨k, hk, -⟩ := by simpa using h 0
+  have hdiff := differentiableAt_rectangleLink fun t =>
+    let ⟨_, hl, _⟩ := h t
+    hl.mono fun _ hs => hs.differentiableAt
+  let k (s : ℝ) : 𝔸 := deriv (fun ε : ℝ => ρ (W.rectangleLink x (s • n) (ε • v))) 0
+  have hk (s : ℝ) : HasDerivAt (fun ε : ℝ => ρ (W.rectangleLink x (s • n) (ε • v))) (k s) 0 :=
+    (hdiff s).hasDerivAt
   refine ⟨k, (hk 0).unique (by simpa using hasDerivAt_const (0 : ℝ) (1 : 𝔸)), hk, fun s => ?_⟩
   obtain ⟨l, hl, hE⟩ := h s
   -- By subdivision of the parallelogram, `k` is additive up to transport to `x`.
-  have hkl (r : ℝ) : k (s + r) = k s + ρ (W x (x + s • n)) * l r * ρ (W (x + s • n) x) := by
+  have hkl : (fun r => k (s + r)) =ᶠ[𝓝 0]
+      fun r => k s + ρ (W x (x + s • n)) * l r * ρ (W (x + s • n) x) := by
+    filter_upwards [hl] with r hr
     refine (hk (s + r)).unique ?_
     have := (hk s).fun_mul
-      (((hl r).const_mul (ρ (W x (x + s • n)))).mul_const (ρ (W (x + s • n) x)))
+      ((hr.const_mul (ρ (W x (x + s • n)))).mul_const (ρ (W (x + s • n) x)))
     simpa [rectangleLink_add_smul, ← map_mul, W.apply_swap_eq_inv x (x + s • n)] using this
   have hd := ((hE.const_mul (ρ (W x (x + s • n)))).mul_const
     (ρ (W (x + s • n) x))).const_add (k s)
-  rw [← funext hkl, ← sub_self s] at hd
-  simpa [mul_smul_comm, smul_mul_assoc] using hd.comp_sub_const s s
+  have hd' := hd.congr_of_eventuallyEq hkl
+  rw [← sub_self s] at hd'
+  simpa [mul_smul_comm, smul_mul_assoc] using hd'.comp_sub_const s s
 
 /-- The field strength transported back to `x` along the line `x + t n` is interval integrable as
 soon as it is bounded: it is measurable because it is a derivative. -/
@@ -231,7 +281,7 @@ theorem hasFieldStrengthAt_ofBilin (B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ) (n v x 
       LinearMap.flip_apply, smul_eq_mul]
     push_cast
     ring
-  refine ⟨fun s => s * (Complex.I * (B n v - B v n : ℝ)), fun s => ?_, ?_⟩
+  refine ⟨fun s => s * (Complex.I * (B n v - B v n : ℝ)), .of_forall fun s => ?_, ?_⟩
   · simp only [he]
     simpa using ((Complex.ofRealCLM.hasDerivAt (x := (0 : ℝ))).mul_const
       (s * (Complex.I * ((B n v - B v n : ℝ) : ℂ)))).cexp
