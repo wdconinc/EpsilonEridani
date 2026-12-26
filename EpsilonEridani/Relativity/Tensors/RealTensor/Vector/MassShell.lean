@@ -11,6 +11,7 @@ public import PhyslibAlpha.Relativity.Poincare.Causality
 public import EpsilonEridani.Relativity.LorentzGroup.Boosts.BasicExtensions
 public import EpsilonEridani.Relativity.LorentzGroup.RotationsExtensions
 public import EpsilonEridani.Relativity.Tensors.RealTensor.Vector.BasicExtensions
+import EpsilonEridani.Relativity.Poincare.CausalityExtensions
 
 /-!
 # The mass shell and the Lorentz map on it
@@ -234,11 +235,10 @@ theorem massShellMap_apply (Λ : LorentzGroup d) (m : ℝ) (p : EuclideanSpace �
 non-negative. -/
 theorem timeComponent_smul_onShellMomentum_nonneg {Λ : LorentzGroup d} (hΛ : IsOrthochronous Λ)
     (m : ℝ) (p : EuclideanSpace ℝ (Fin d)) :
-    0 ≤ (Λ • onShellMomentum m p).timeComponent := by
-  -- `Λ` preserves the closed future light cone, which contains `(E(p), p)`
-  exact (Lorentz.Vector.causallyFollows_zero_iff.1 (PoincareGroup.causallyFollows_zero_smul hΛ
+    0 ≤ (Λ • onShellMomentum m p).timeComponent :=
+  Lorentz.Vector.timeComponent_smul_nonneg_of_isOrthochronous_of_causallyFollows_zero hΛ
     (Lorentz.Vector.causallyFollows_zero_iff.2
-      ⟨by simp [sq_nonneg], by simp [onShellEnergy_nonneg]⟩))).2
+      ⟨by simp [sq_nonneg], by simp [onShellEnergy_nonneg]⟩)
 
 /-- When `Λ` keeps the energy of `(E(p), p)` non-negative, `massShellMap` is the Lorentz
 action on the shell: `Λ` sends `(E(p), p)` to the on-shell four-momentum of

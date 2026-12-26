@@ -12,8 +12,9 @@ public import EpsilonEridani.Relativity.Causality.CausallyFollowsExtensions
 # Extensions of the action of orthochronous transformations on the causal future
 
 An orthochronous Lorentz transformation preserves the causal future of the origin
-(`PoincareGroup.causallyFollows_zero_smul`), so it keeps a vector there with positive Minkowski
-square at positive energy:
+(`PoincareGroup.causallyFollows_zero_smul`), so it keeps a vector in the causal future of the
+origin there (`timeComponent_smul_nonneg_of_isOrthochronous_of_causallyFollows_zero`), and in
+particular keeps a vector there with positive Minkowski square at positive energy:
 `timeComponent_smul_pos_of_isOrthochronous_of_causallyFollows_zero_of_minkowskiProduct_self_pos`.
 This is what carries an elastic transition of positive energies to one of positive energies.
 An orthochronous Poincaré transformation therefore preserves the chronological order of events
@@ -28,6 +29,14 @@ namespace Lorentz
 namespace Vector
 
 open scoped Lorentz.Vector
+
+/-- An orthochronous Lorentz transformation keeps a vector in the causal future of the origin
+there: it preserves the causal future of the origin (`PoincareGroup.causallyFollows_zero_smul`),
+so the nonnegative time component survives the transformation. -/
+lemma timeComponent_smul_nonneg_of_isOrthochronous_of_causallyFollows_zero
+    {d : ℕ} {Λ : LorentzGroup d} (hΛ : LorentzGroup.IsOrthochronous Λ) {x : Vector d}
+    (hx : causallyFollows 0 x) : 0 ≤ (Λ • x).timeComponent :=
+  (causallyFollows_zero_iff.1 (PoincareGroup.causallyFollows_zero_smul hΛ hx)).2
 
 /-- An orthochronous Lorentz transformation keeps a vector in the causal future of the origin with
 positive Minkowski square at positive energy: it preserves the causal future of the origin

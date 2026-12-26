@@ -192,6 +192,20 @@ theorem twoBodyRestMomenta_fst_add_snd {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (
   exact congrArg (fun E => Lorentz.Vector.ofTimeAndSpatial E 0)
     (sqrt_add_sqrt_twoBodyMomentum_eq_of_lt h₁ h₂ hM)
 
+/-- The momentum pairs conserving a total momentum `P` and lying on both nonnegative-energy
+mass shells form a measurable set. -/
+private theorem measurableSet_add_eq_and_onShell (P : Lorentz.Vector 3) (m₁ m₂ : ℝ) :
+    MeasurableSet {q : Lorentz.Vector 3 × Lorentz.Vector 3 |
+      q.1 + q.2 = P ∧ ⟪q.1, q.1⟫ₘ = m₁ ^ 2 ∧ 0 ≤ q.1.timeComponent ∧
+        ⟪q.2, q.2⟫ₘ = m₂ ^ 2 ∧ 0 ≤ q.2.timeComponent} := by
+  have hsq : Measurable (fun p : Lorentz.Vector 3 => ⟪p, p⟫ₘ) := by fun_prop
+  have htime : Measurable (fun p : Lorentz.Vector 3 => p.timeComponent) := by fun_prop
+  exact (measurableSet_eq_fun (measurable_fst.add measurable_snd) measurable_const).inter
+    ((measurableSet_eq_fun (hsq.comp measurable_fst) measurable_const).inter
+      ((measurableSet_le measurable_const (htime.comp measurable_fst)).inter
+        ((measurableSet_eq_fun (hsq.comp measurable_snd) measurable_const).inter
+          (measurableSet_le measurable_const (htime.comp measurable_snd)))))
+
 /-- Almost every momentum pair in the rest-frame measure conserves momentum and lies on both
 nonnegative-energy mass shells. -/
 theorem ae_add_eq_and_onShell_twoBodyRestMeasure {M m₁ m₂ : ℝ} (h₁ : 0 ≤ m₁) (h₂ : 0 ≤ m₂) :
@@ -201,15 +215,9 @@ theorem ae_add_eq_and_onShell_twoBodyRestMeasure {M m₁ m₂ : ℝ} (h₁ : 0 �
         ⟪q.2, q.2⟫ₘ = m₂ ^ 2 ∧ 0 ≤ q.2.timeComponent := by
   by_cases hM : m₁ + m₂ < M
   · rw [twoBodyRestMeasure_eq_smul_map hM]
-    have hsq : Measurable (fun p : Lorentz.Vector 3 => ⟪p, p⟫ₘ) := by fun_prop
-    have htime : Measurable (fun p : Lorentz.Vector 3 => p.timeComponent) := by fun_prop
     refine Measure.ae_smul_measure ((ae_map_iff
-      (measurable_twoBodyRestMomenta_left M m₁ m₂).aemeasurable ?_).2 ?_) _
-    · exact (measurableSet_eq_fun (measurable_fst.add measurable_snd) measurable_const).inter
-        ((measurableSet_eq_fun (hsq.comp measurable_fst) measurable_const).inter
-          ((measurableSet_le measurable_const (htime.comp measurable_fst)).inter
-            ((measurableSet_eq_fun (hsq.comp measurable_snd) measurable_const).inter
-              (measurableSet_le measurable_const (htime.comp measurable_snd)))))
+      (measurable_twoBodyRestMomenta_left M m₁ m₂).aemeasurable
+      (measurableSet_add_eq_and_onShell _ m₁ m₂)).2 ?_) _
     · exact Filter.Eventually.of_forall fun u => ⟨twoBodyRestMomenta_fst_add_snd h₁ h₂ hM u,
         by simp [twoBodyRestMomenta_def, onShellEnergy_nonneg]⟩
   · rw [twoBodyRestMeasure_eq_zero_of_le (le_of_not_gt hM)]
@@ -463,28 +471,23 @@ theorem ae_add_eq_and_onShell_twoBodyMeasure {m₁ m₂ : ℝ} (h₁ : 0 ≤ m�
   by_cases h : P ∈ Lorentz.Vector.interiorFutureLightCone 0
   · replace h := Lorentz.Vector.mem_interiorFutureLightCone_zero_iff.1 h
     rw [twoBodyMeasure_eq_map_generalizedBoost h.2]
-    have htime : Measurable (fun p : Lorentz.Vector 3 => p.timeComponent) := by fun_prop
-    refine (ae_map_iff (measurable_const_smul _).aemeasurable ?_).2 ?_
-    · exact (measurableSet_eq_fun (measurable_fst.add measurable_snd) measurable_const).inter
-        ((measurableSet_eq_fun (by fun_prop) measurable_const).inter
-          ((measurableSet_le measurable_const (htime.comp measurable_fst)).inter
-            ((measurableSet_eq_fun (by fun_prop) measurable_const).inter
-              (measurableSet_le measurable_const (htime.comp measurable_snd)))))
+    refine (ae_map_iff (measurable_const_smul _).aemeasurable
+      (measurableSet_add_eq_and_onShell P m₁ m₂)).2 ?_
     · filter_upwards [ae_add_eq_and_onShell_twoBodyRestMeasure (M := √⟪P, P⟫ₘ) h₁ h₂] with q hq
-      have hcone {r : Lorentz.Vector 3} (hr : 0 ≤ ⟪r, r⟫ₘ) (hr0 : 0 ≤ r.timeComponent) :
-          0 ≤ (LorentzGroup.generalizedBoost 0 P.velocity • r).timeComponent :=
-        (Lorentz.Vector.causallyFollows_zero_iff.1 (PoincareGroup.causallyFollows_zero_smul
-          (LorentzGroup.generalizedBoost_isOrthochronous 0 P.velocity)
-          (Lorentz.Vector.causallyFollows_zero_iff.2 ⟨hr, hr0⟩))).2
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
       · rw [Prod.smul_fst, Prod.smul_snd, ← smul_add, hq.1,
           LorentzGroup.generalizedBoost_zero_velocity_smul h.1 h.2]
       · rw [Prod.smul_fst, Lorentz.Vector.minkowskiProduct_invariant, hq.2.1]
       · rw [Prod.smul_fst]
-        exact hcone (by rw [hq.2.1]; positivity) hq.2.2.1
+        exact Lorentz.Vector.timeComponent_smul_nonneg_of_isOrthochronous_of_causallyFollows_zero
+          (LorentzGroup.generalizedBoost_isOrthochronous 0 P.velocity)
+          (Lorentz.Vector.causallyFollows_zero_iff.2 ⟨by rw [hq.2.1]; positivity, hq.2.2.1⟩)
       · rw [Prod.smul_snd, Lorentz.Vector.minkowskiProduct_invariant, hq.2.2.2.1]
       · rw [Prod.smul_snd]
-        exact hcone (by rw [hq.2.2.2.1]; positivity) hq.2.2.2.2
+        exact Lorentz.Vector.timeComponent_smul_nonneg_of_isOrthochronous_of_causallyFollows_zero
+          (LorentzGroup.generalizedBoost_isOrthochronous 0 P.velocity)
+          (Lorentz.Vector.causallyFollows_zero_iff.2
+            ⟨by rw [hq.2.2.2.1]; positivity, hq.2.2.2.2⟩)
   · simp [h]
 
 /-- The total mass of the two-body measure above threshold, `p / (4π √(P²))` with `p` the

@@ -70,9 +70,8 @@ lemma sqrt_minkowskiProduct_self_smul_velocity {d : ℕ} {P : Vector d}
 @[simp]
 lemma velocity_smul_of_pos {d : ℕ} {r : ℝ} (hr : 0 < r) (P : Vector d) :
     (r • P).velocity = P.velocity := by
-  rw [velocity_def, velocity_def, minkowskiProduct_smul_self, Real.sqrt_mul (sq_nonneg r),
-    Real.sqrt_sq hr.le, spatialPart_smul, smul_smul, mul_inv, mul_right_comm,
-    inv_mul_cancel₀ hr.ne', one_mul]
+  rw [velocity_def, velocity_def, sqrt_minkowskiProduct_smul_self hr.le, spatialPart_smul,
+    smul_smul, mul_inv, mul_right_comm, inv_mul_cancel₀ hr.ne', one_mul]
 
 /-- The four-velocity of a four-velocity is itself. -/
 @[simp]
