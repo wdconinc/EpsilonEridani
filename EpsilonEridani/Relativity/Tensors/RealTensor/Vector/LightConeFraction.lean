@@ -56,8 +56,8 @@ theorem measurable_lightConeFractionLost (P n : Lorentz.Vector d) :
 
 variable {P n : Lorentz.Vector d}
 
-/-- A further system of momentum `r` in the final state lowers the fraction lost by its own
-fraction. -/
+/-- Adding a further system of momentum `r` to the final state changes the fraction lost by
+subtracting `⟪r, n⟫ₘ / ⟪P, n⟫ₘ`. -/
 theorem lightConeFractionLost_add (P n p r : Lorentz.Vector d) :
     lightConeFractionLost P n (p + r) = lightConeFractionLost P n p - ⟪r, n⟫ₘ / ⟪P, n⟫ₘ := by
   rw [lightConeFractionLost_def, lightConeFractionLost_def, ← sub_div, ← sub_sub, map_sub _ (P - p),
