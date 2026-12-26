@@ -20,17 +20,19 @@ densities.
 
 A `CoefficientFunctional` is an arbitrary function on test functions, and integrals and plus
 distributions are additive only on test functions for which they converge. Additivity and
-invertibility of the action of `Z` are therefore stated on a given class of densities, as the
-predicate `RenormalizationKernel.IsRenormalizationOn`. A kernel alone does not imply them. The
-additivity is that of the functionals `Zᵢⱼ(μ²)`, on one space of test functions for all momentum
-fractions `x` (`RenormalizationKernel.IsAdditiveOn`). Additivity at each `x` separately would admit
-operators that are not convolutions, since a functional that is not additive can read off `x` from
-the support of the test function. A `FactorizationScheme` is a class of functions, its `domain`,
-with an additive map on it that is the action of a finite renormalisation. Its elements represent
-the physical densities on which the scheme is defined, but membership in a `domain` does not by
-itself make a function a physical density (`IsPartonDensity`): the domain of the physical scheme,
-for one, imposes only the upper support bound `x ≤ 1`. The kernel is not part of the data, since
-different kernels can act in the same way on the domain.
+invertibility of the action of `Z` are therefore stated on a class of densities, as the predicate
+`RenormalizationKernel.IsRenormalizationOn`. The class also vanishes above `x = 1` and is stable
+under the dilations `f(x) ↦ f(x / r)`, `0 < r ≤ 1`. The action then commutes with these dilations,
+as a convolution does (`FactorizationScheme.transform_comp_div`). Additivity alone would admit other
+operators, such as `f(x) ↦ x f(x)`, since a functional can tell apart the test functions of
+different `x`. Dilations exclude it (`FactorizationScheme.eq_zero_of_transform_eq_mul`).
+
+A `FactorizationScheme` is a class of functions, its `domain`, with an additive map on it that is
+the action of a finite renormalisation. Its elements represent the physical densities on which the
+scheme is defined, but membership in a `domain` does not by itself make a function a physical
+density (`IsPartonDensity`): the domain of the physical scheme, for one, imposes only the upper
+support bound `x ≤ 1`. The kernel is not part of the data, since different kernels can act in the
+same way on the domain.
 
 The physical scheme itself is `FactorizationScheme.physical`, with `Zᵢⱼ = δᵢⱼ δ(1 - z)` and as its
 domain the functions that vanish above `x = 1`.
@@ -131,67 +133,54 @@ theorem transform_id [DecidableEq Flavor] {f : Pdf Flavor}
   · simp [hx]
   · simp [hx, hf i x μ2 hx]
 
-/-- The kernel `Z` is additive on the densities in `S`: each functional `Zᵢⱼ(μ²)` is additive on a
-space of test functions that contains those of the densities in `S` at all momentum fractions `x`.
-The space does not depend on `x`, so that the action of `Z` is the convolution with one additive
-functional. -/
-def IsAdditiveOn (S : Set (Pdf Flavor)) : Prop :=
-  ∀ i j μ2, ∃ V : AddSubmonoid (ℝ → ℝ),
-    (∀ φ ∈ V, ∀ ψ ∈ V, Z.kernel i j μ2 (φ + ψ) = Z.kernel i j μ2 φ + Z.kernel i j μ2 ψ) ∧
-      ∀ f ∈ S, ∀ x, mellinTestFunction (fun y => f j y μ2) x ∈ V
-
-omit [Fintype Flavor] in
-theorem isAdditiveOn_iff {S : Set (Pdf Flavor)} : Z.IsAdditiveOn S ↔
-    ∀ i j μ2, ∃ V : AddSubmonoid (ℝ → ℝ),
-      (∀ φ ∈ V, ∀ ψ ∈ V, Z.kernel i j μ2 (φ + ψ) = Z.kernel i j μ2 φ + Z.kernel i j μ2 ψ) ∧
-        ∀ f ∈ S, ∀ x, mellinTestFunction (fun y => f j y μ2) x ∈ V := Iff.rfl
-
-variable {Z} in
-omit [Fintype Flavor] in
-theorem IsAdditiveOn.mono {S S' : Set (Pdf Flavor)} (h : Z.IsAdditiveOn S') (hS : S ⊆ S') :
-    Z.IsAdditiveOn S := fun i j μ2 =>
-  (h i j μ2).imp fun _ hV => ⟨hV.1, fun f hf => hV.2 f (hS hf)⟩
-
-variable {Z} in
-/-- The action of a kernel that is additive on `S` is additive on `S`. -/
-theorem IsAdditiveOn.transform_add {S : Set (Pdf Flavor)} (h : Z.IsAdditiveOn S) {f g : Pdf Flavor}
-    (hf : f ∈ S) (hg : g ∈ S) : Z.transform (f + g) = Z.transform f + Z.transform g := by
+/-- On densities that vanish above `x = 1` the action of `Z` commutes with the dilations
+`f(x) ↦ f(x / r)`, `0 < r ≤ 1`, because the kernels only involve the fractions `0 < z ≤ 1`. -/
+theorem transform_comp_div {f : Pdf Flavor} (hf : ∀ i x μ2, 1 < x → f i x μ2 = 0) {r : ℝ}
+    (hr : r ∈ Ioc (0 : ℝ) 1) :
+    Z.transform (fun i x μ2 => f i (x / r) μ2) = fun i x μ2 => Z.transform f i (x / r) μ2 := by
   ext i x μ2
-  simp only [Pi.add_apply, transform_apply, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  obtain ⟨V, hV, hmem⟩ := h i j μ2
-  exact convolve_add_right hV (hmem f hf x) (hmem g hg x)
+  simp only [transform_apply, convolve_def]
+  refine Finset.sum_congr rfl fun j _ => Z.dependsOn_kernel i j μ2 fun z hz => ?_
+  rw [mellinTestFunction_eq_ite, mellinTestFunction_eq_ite, div_right_comm x z r]
+  split_ifs with h h' h'
+  · rfl
+  · rw [hf j _ μ2 ((one_lt_div hz.1).2 (not_le.1 h')), zero_div]
+  · have hx : x ≤ x / r := le_div_self (hz.1.trans (not_le.1 h)).le hr.1 hr.2
+    exact absurd (hx.trans h') h
+  · rfl
 
-/-- The kernel `Z` is a finite renormalisation of the class `S` of densities: it is additive on
-`S`, and the action of another kernel, additive on the renormalised densities, undoes it. -/
+/-- The kernel `Z` is a finite renormalisation of the class `S` of densities: its action on `S` is
+additive and is undone by that of another kernel. The class vanishes above `x = 1` and is stable
+under dilations, with which the action therefore commutes. -/
 structure IsRenormalizationOn (S : AddSubmonoid (Pdf Flavor)) : Prop where
-  /-- The kernel is additive on `S`. -/
-  isAdditiveOn : Z.IsAdditiveOn S
+  /-- The densities in `S` vanish above `x = 1`. -/
+  eq_zero_of_one_lt : ∀ f ∈ S, ∀ i x μ2, 1 < x → f i x μ2 = 0
+  /-- The class `S` is stable under the dilations `f(x) ↦ f(x / r)` with `0 < r ≤ 1`. -/
+  comp_div_mem : ∀ f ∈ S, ∀ r ∈ Ioc (0 : ℝ) 1, (fun i x μ2 => f i (x / r) μ2) ∈ S
+  /-- The action on `S` is additive. -/
+  transform_add : ∀ f ∈ S, ∀ g ∈ S, Z.transform (f + g) = Z.transform f + Z.transform g
   /-- The action on `S` is undone by that of another kernel. -/
   exists_transform_transform : ∃ Z' : RenormalizationKernel Flavor,
-    Z'.IsAdditiveOn (Z.transform '' S) ∧ ∀ f ∈ S, Z'.transform (Z.transform f) = f
+    ∀ f ∈ S, Z'.transform (Z.transform f) = f
 
 variable {Z} in
 /-- The renormalised densities determine the original ones. -/
 theorem IsRenormalizationOn.transform_injOn {S : AddSubmonoid (Pdf Flavor)}
     (h : Z.IsRenormalizationOn S) : InjOn Z.transform S := by
-  obtain ⟨Z', -, hZ'⟩ := h.exists_transform_transform
+  obtain ⟨Z', hZ'⟩ := h.exists_transform_transform
   exact LeftInvOn.injOn (f₁' := Z'.transform) hZ'
 
-omit [Fintype Flavor] in
-/-- The trivial renormalisation is additive on all densities. -/
-theorem isAdditiveOn_id [DecidableEq Flavor] (S : Set (Pdf Flavor)) :
-    (RenormalizationKernel.id Flavor).IsAdditiveOn S := fun i j μ2 =>
-  ⟨⊤, fun φ _ ψ _ => by simp [mul_add], fun _ _ _ => AddSubmonoid.mem_top _⟩
-
-/-- The trivial renormalisation is a finite renormalisation of the functions that vanish above
-`x = 1`. -/
+/-- The trivial renormalisation is a finite renormalisation of every class of functions that vanish
+above `x = 1` and is stable under dilations. -/
 theorem isRenormalizationOn_id [DecidableEq Flavor] {S : AddSubmonoid (Pdf Flavor)}
-    (hS : ∀ f ∈ S, ∀ i x μ2, 1 < x → f i x μ2 = 0) :
+    (hS : ∀ f ∈ S, ∀ i x μ2, 1 < x → f i x μ2 = 0)
+    (hdiv : ∀ f ∈ S, ∀ r ∈ Ioc (0 : ℝ) 1, (fun i x μ2 => f i (x / r) μ2) ∈ S) :
     (RenormalizationKernel.id Flavor).IsRenormalizationOn S where
-  isAdditiveOn := isAdditiveOn_id _
-  exists_transform_transform :=
-    ⟨.id Flavor, isAdditiveOn_id _, fun f hf => by simp only [transform_id (hS f hf)]⟩
+  eq_zero_of_one_lt := hS
+  comp_div_mem := hdiv
+  transform_add f hf g hg := by
+    rw [transform_id (hS _ (S.add_mem hf hg)), transform_id (hS f hf), transform_id (hS g hg)]
+  exists_transform_transform := ⟨.id Flavor, fun f hf => by simp only [transform_id (hS f hf)]⟩
 
 end RenormalizationKernel
 
@@ -252,6 +241,28 @@ theorem transform_smul {c : ℝ} (hc : 0 < c) (f : Z.domain) (hf : c • f.val �
   obtain ⟨K, -, hK⟩ := Z.exists_kernel
   rw [hK, hK, K.transform_smul hc]
 
+theorem comp_div_mem_domain (f : Z.domain) {r : ℝ} (hr : r ∈ Ioc (0 : ℝ) 1) :
+    (fun i x μ2 => f.val i (x / r) μ2) ∈ Z.domain := by
+  obtain ⟨K, h, -⟩ := Z.exists_kernel
+  exact h.comp_div_mem f f.property r hr
+
+/-- **A change of scheme commutes with dilations**, as a convolution in the momentum fraction
+does. -/
+theorem transform_comp_div (f : Z.domain) {r : ℝ} (hr : r ∈ Ioc (0 : ℝ) 1) :
+    Z.transform ⟨_, Z.comp_div_mem_domain f hr⟩ = fun i x μ2 => Z.transform f i (x / r) μ2 := by
+  obtain ⟨K, h, hK⟩ := Z.exists_kernel
+  rw [hK, hK, K.transform_comp_div (h.eq_zero_of_one_lt f f.property) hr]
+
+/-- The multiplication `f(x) ↦ x f(x)`, which is not a convolution, is not a change of scheme: it
+is one only on functions that vanish at every `x ≠ 0`. -/
+theorem eq_zero_of_transform_eq_mul
+    (h : ∀ (f : Z.domain) i x μ2, Z.transform f i x μ2 = x * f.val i x μ2) (f : Z.domain)
+    (i : Flavor) {x : ℝ} (hx : x ≠ 0) (μ2 : ℝ) : f.val i x μ2 = 0 := by
+  have h2 := congr_fun₃ (Z.transform_comp_div f (r := 1 / 2) (by norm_num)) i (x / 2) μ2
+  have hx2 : x / 2 / (1 / 2) = x := by ring
+  simp only [h, hx2] at h2
+  exact (mul_eq_zero.1 (by linarith : x * f.val i x μ2 = 0)).resolve_left hx
+
 end
 
 /-- The factorisation scheme of a finite renormalisation of the densities in `S`. -/
@@ -261,7 +272,7 @@ def ofKernel (K : RenormalizationKernel Flavor) (S : AddSubmonoid (Pdf Flavor))
   transform :=
     { toFun f := K.transform f
       map_zero' := K.transform_zero
-      map_add' f g := h.isAdditiveOn.transform_add f.property g.property }
+      map_add' f g := h.transform_add f f.property g g.property }
   exists_kernel := ⟨K, h, fun _ => rfl⟩
 
 @[simp]
@@ -284,7 +295,8 @@ def physical : FactorizationScheme Flavor :=
     { carrier := {f | ∀ i x μ2, 1 < x → f i x μ2 = 0}
       add_mem' := fun hf hg i x μ2 hx => by simp [hf i x μ2 hx, hg i x μ2 hx]
       zero_mem' := fun _ _ _ _ => rfl }
-    (RenormalizationKernel.isRenormalizationOn_id fun _ hf => hf)
+    (RenormalizationKernel.isRenormalizationOn_id (fun _ hf => hf) fun _ hf r hr i x μ2 hx =>
+      hf i _ μ2 (hx.trans_le (le_div_self (one_pos.trans hx).le hr.1 hr.2)))
 
 @[simp]
 theorem mem_domain_physical_iff {f : Pdf Flavor} :

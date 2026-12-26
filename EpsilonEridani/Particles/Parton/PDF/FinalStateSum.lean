@@ -111,10 +111,12 @@ theorem isFiniteMeasure_partonSpectrum_iff
 
 /-- A lower integral over the inclusive spectrum as a weighted sum over the final states. -/
 theorem lintegral_partonSpectrum (hx : AEMeasurable (fun ω => lightConeFractionLost P n (p ω)) μ)
-    (ha : AEMeasurable (fun ω => ‖a ω‖ₑ) μ) {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
+    (ha : AEMeasurable (fun ω => ‖a ω‖ₑ) μ) {f : ℝ → ℝ≥0∞}
+    (hf : AEMeasurable f (partonSpectrum P n μ p a)) :
     ∫⁻ x, f x ∂partonSpectrum P n μ p a =
       ∫⁻ ω, ‖a ω‖ₑ ^ 2 * f (lightConeFractionLost P n (p ω)) ∂μ := by
-  rw [partonSpectrum_def, lintegral_map_finalStateMeasure hx ha hf]
+  rw [partonSpectrum_def] at hf ⊢
+  exact lintegral_map_finalStateMeasure hx ha hf
 
 /-- An integral over the inclusive spectrum as a weighted sum over the final states. -/
 theorem integral_partonSpectrum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

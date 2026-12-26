@@ -258,11 +258,12 @@ states. -/
 theorem lintegral_diffractiveSpectrum
     (hv : AEMeasurable (fun ω => diffractiveVariables P n (T.momentum ω) (p ω))
       (μ.restrict T.states)) (ha : AEMeasurable (fun ω => ‖a ω‖ₑ) (μ.restrict T.states))
-    {f : ℝ × ℝ × ℝ → ℝ≥0∞} (hf : Measurable f) :
+    {f : ℝ × ℝ × ℝ → ℝ≥0∞} (hf : AEMeasurable f (diffractiveSpectrum n a T)) :
     ∫⁻ q, f q ∂diffractiveSpectrum n a T =
       ∫⁻ ω in T.states, ‖a ω‖ₑ ^ 2 * f (diffractiveVariables P n (T.momentum ω) (p ω)) ∂μ := by
-  rw [diffractiveSpectrum_def, restrict_finalStateMeasure T.measurableSet_states.nullMeasurableSet,
-    lintegral_map_finalStateMeasure hv ha hf]
+  rw [diffractiveSpectrum_def,
+    restrict_finalStateMeasure T.measurableSet_states.nullMeasurableSet] at hf ⊢
+  exact lintegral_map_finalStateMeasure hv ha hf
 
 /-- An integral over the diffractive spectrum as a weighted sum over the selected final states. -/
 theorem integral_diffractiveSpectrum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

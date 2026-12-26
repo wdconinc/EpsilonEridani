@@ -74,12 +74,6 @@ theorem lightConeFractionLost_self (P n : Lorentz.Vector d) :
     lightConeFractionLost P n P = 0 := by
   simp [lightConeFractionLost_def]
 
-/-- A system with future causal momentum leaves at most the whole momentum of the target. -/
-theorem lightConeFractionLost_le_one (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
-    {p : Lorentz.Vector d} (hp : causallyFollows 0 p) : lightConeFractionLost P n p ≤ 1 := by
-  rw [lightConeFractionLost_def, div_le_one hP]
-  simpa using minkowskiProduct_nonneg_of_causallyFollows hp hn
-
 /-- Adding a system with future causal momentum to `p'` lowers the fraction lost. For the complete
 final state `p` and the target-like system `p'` this is `x ≤ ξ`. -/
 theorem lightConeFractionLost_le_of_causallyFollows (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
@@ -90,5 +84,11 @@ theorem lightConeFractionLost_le_of_causallyFollows (hn : causallyFollows 0 n) (
   have := minkowskiProduct_nonneg_of_causallyFollows (causallyFollows_zero_sub h) hn
   simp only [map_sub, sub_apply] at this ⊢
   linarith
+
+/-- A system with future causal momentum leaves at most the whole momentum of the target. -/
+theorem lightConeFractionLost_le_one (hn : causallyFollows 0 n) (hP : 0 < ⟪P, n⟫ₘ)
+    {p : Lorentz.Vector d} (hp : causallyFollows 0 p) : lightConeFractionLost P n p ≤ 1 :=
+  (lightConeFractionLost_le_of_causallyFollows hn hP hp).trans_eq
+    (lightConeFractionLost_zero hP.ne')
 
 end EpsilonEridani

@@ -74,11 +74,12 @@ theorem map_finalStateMeasure_apply (hv : AEMeasurable v μ) {s : Set β} (hs : 
 
 /-- The lower integral over the spectrum of `v` is the weighted sum over the final states. -/
 theorem lintegral_map_finalStateMeasure (hv : AEMeasurable v μ)
-    (ha : AEMeasurable (fun ω => ‖a ω‖ₑ) μ) {f : β → ℝ≥0∞} (hf : Measurable f) :
+    (ha : AEMeasurable (fun ω => ‖a ω‖ₑ) μ) {f : β → ℝ≥0∞}
+    (hf : AEMeasurable f ((finalStateMeasure μ a).map v)) :
     ∫⁻ x, f x ∂(finalStateMeasure μ a).map v = ∫⁻ ω, ‖a ω‖ₑ ^ 2 * f (v ω) ∂μ := by
-  rw [lintegral_map' hf.aemeasurable (hv.mono_ac (finalStateMeasure_absolutelyContinuous μ a)),
-    finalStateMeasure_def]
-  exact lintegral_withDensity_eq_lintegral_mul₀ (ha.pow_const 2) (hf.comp_aemeasurable hv)
+  have hv' := hv.mono_ac (finalStateMeasure_absolutelyContinuous μ a)
+  rw [lintegral_map' hf hv', finalStateMeasure_def]
+  exact lintegral_withDensity_eq_lintegral_mul₀' (ha.pow_const 2) (hf.comp_aemeasurable hv')
 
 /-- The integral over the spectrum of `v` is the weighted sum over the final states. -/
 theorem integral_map_finalStateMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

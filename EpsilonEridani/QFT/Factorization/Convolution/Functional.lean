@@ -229,14 +229,6 @@ theorem mellinTestFunction_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ → 
   · exact Finset.sum_div s _ z
   · exact Finset.sum_const_zero.symm
 
-/-- The test function of the collinear convolution is additive in the density. -/
-theorem mellinTestFunction_add (f g : ℝ → ℝ) (x : ℝ) :
-    mellinTestFunction (fun y => f y + g y) x =
-      mellinTestFunction f x + mellinTestFunction g x := by
-  funext z
-  simp only [mellinTestFunction_eq_ite, Pi.add_apply]
-  split_ifs <;> ring
-
 /-- The test function of the collinear convolution is homogeneous in the density. -/
 theorem mellinTestFunction_const_mul (c : ℝ) (f : ℝ → ℝ) (x : ℝ) :
     mellinTestFunction (fun y => c * f y) x = c • mellinTestFunction f x := by
@@ -527,14 +519,6 @@ theorem convolve_finsetSum_right {C : CoefficientFunctional} {S : AddSubmonoid (
       hf t (Finset.mem_insert_of_mem ht)
     rw [Finset.sum_insert ha, Finset.sum_insert ha, hC _ (hf a (Finset.mem_insert_self a s)) _
       (sum_mem hs), ih hs]
-
-/-- The convolution is additive in the density when the functional is additive on test functions
-containing those of the two densities. -/
-theorem convolve_add_right {C : CoefficientFunctional} {S : AddSubmonoid (ℝ → ℝ)}
-    (hC : ∀ φ ∈ S, ∀ ψ ∈ S, C (φ + ψ) = C φ + C ψ) {f g : ℝ → ℝ} {x : ℝ}
-    (hf : mellinTestFunction f x ∈ S) (hg : mellinTestFunction g x ∈ S) :
-    convolve C (fun y => f y + g y) x = convolve C f x + convolve C g x := by
-  simp only [convolve_def, mellinTestFunction_add, hC _ hf _ hg]
 
 /-- The convolution is homogeneous in the density when the functional is homogeneous. -/
 theorem convolve_const_mul_right {C : CoefficientFunctional} {c : ℝ} (hC : ∀ φ, C (c • φ) = c * C φ)
