@@ -88,6 +88,15 @@ theorem parallelogramLink_eq_mul (x w v : V) :
       W x (x + v) * W (x + v) (x + v + w) * W (x + v + w) (x + w) * W (x + w) x := by
   rw [parallelogramLink_def, pathLink_staplePath, transverseLink_def]
 
+/-- The straight link displaced sideways by `v`, expressed through the link around the parallelogram
+and the undisplaced link. -/
+theorem apply_add_add_eq_inv_mul_parallelogramLink_mul (x w v : V) :
+    W (x + v) (x + w + v) = (W x (x + v))⁻¹ *
+      (W.parallelogramLink x w v * (W x (x + w) * W (x + w) (x + w + v))) := by
+  rw [parallelogramLink_eq_mul, add_right_comm x v w, W.apply_swap_eq_inv x (x + w),
+    W.apply_swap_eq_inv (x + w) (x + w + v)]
+  group
+
 /-- A parallelogram without width has trivial link. -/
 @[simp]
 theorem parallelogramLink_zero_right (x w : V) : W.parallelogramLink x w 0 = 1 := by
@@ -152,9 +161,8 @@ theorem HasFieldStrengthAt.unique (h : W.HasFieldStrengthAt ρ n v E x)
     filter_upwards [hk, hk'] with s hs hs' using hs.unique hs'
   exact smul_right_injective 𝔸 Complex.I_ne_zero (hE.unique (hE'.congr_of_eventuallyEq hkk'))
 
-/-- If the links around the parallelograms at `y` are those at `x` conjugated by an invertible
-`a`, then the field strengths are conjugated by `a`. For a link which is covariant under
-translations this moves the field strength from one point to another. -/
+/-- If the links around the parallelograms at `y` are those at `x` multiplied by `a` on the left and
+by `b` on the right, then so is the field strength. Conjugation is the case `b = a⁻¹`. -/
 theorem HasFieldStrengthAt.of_conj {W' : GaugeLink V G} {y : V} {a b : 𝔸}
     (h : W.HasFieldStrengthAt ρ n v E x)
     (hW : ∀ s ε : ℝ, ρ (W'.parallelogramLink y (s • n) (ε • v)) =

@@ -291,6 +291,13 @@ theorem chiralAdjoint_vectorSpinInsertion_mul_gammaMatrix (v w : Lorentz.Vector)
     vectorSpinInsertion_apply, vectorSpinInsertion_apply, mul_assoc,
     ← mul_assoc (gamma _) (gamma _), gamma_inl_zero_mul_self, one_mul]
 
+/-- For orthogonal vectors, exchanging the two vectors in `γ⁰ /v /w` costs a sign. -/
+theorem vectorSpinInsertion_mul_gammaMatrix_eq_neg_of_minkowskiProduct_eq_zero
+    {v w : Lorentz.Vector} (h : ⟪v, w⟫ₘ = 0) :
+    vectorSpinInsertion v * gammaMatrix w = -(vectorSpinInsertion w * gammaMatrix v) := by
+  rw [vectorSpinInsertion_apply, vectorSpinInsertion_apply, mul_assoc, mul_assoc,
+    gammaMatrix_mul_gammaMatrix_eq_neg_mul_of_minkowskiProduct_eq_zero h, mul_neg]
+
 /-- Chirality is self-adjoint: `γ⁵` is fixed by the chiral adjoint. -/
 @[simp]
 theorem chiralAdjoint_gamma5 : chiralAdjoint gamma5 = gamma5 := by

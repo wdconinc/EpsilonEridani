@@ -158,6 +158,28 @@ theorem satisfiesDiracEquationAt_iff_lightCone {x : Lorentz.Vector} :
   simp only [← slashBilin_apply, map_smul, LinearMap.smul_apply,
     EpsilonEridani.sum_minkowskiMatrix_smul_eq_add_transverseProj L (slashBilin D ℓ)]
 
+variable {W ρ m ψ} in
+/-- **Translation of the Dirac equation.** If the field `χ` translated by `c` is the image of `ψ`
+under a colour operator `B`, and `B` intertwines the links with the translated links, the Dirac
+equation passes from `ψ` at `x` to `χ` at `x + c`. -/
+theorem SatisfiesDiracEquationAt.translate {χ : Lorentz.Vector → QuarkSpinor C}
+    {x c : Lorentz.Vector} (h : SatisfiesDiracEquationAt W ρ m ψ x) (B : C →L[ℂ] C)
+    (hχ : ∀ z ℓ, χ (z + c) ℓ = B (ψ z ℓ))
+    (hW : ∀ a b y, ρ (W (a + c) (b + c)) (B y) = B (ρ (W a b) y)) :
+    SatisfiesDiracEquationAt W ρ m χ (x + c) := by
+  obtain ⟨D, hD, hE⟩ := satisfiesDiracEquationAt_iff.1 h
+  refine satisfiesDiracEquationAt_iff.2
+    ⟨((LinearMap.llcomp ℂ (Module.Dual ℂ Dirac) C C B.toLinearMap).restrictScalars ℝ).comp D,
+      fun v ℓ => ?_, fun ℓ => ?_⟩
+  · have hd := (B.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hD v ℓ)
+    refine hd.congr_of_eventuallyEq (.of_forall fun s => ?_)
+    simp only [add_right_comm x c, hχ, hW, Function.comp_apply,
+      ContinuousLinearMap.coe_restrictScalars']
+  · have hE' := congrArg B (hE ℓ)
+    rw [map_smul, map_smul, map_sum] at hE'
+    simpa only [hχ, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      LinearMap.llcomp_apply, ContinuousLinearMap.coe_coe] using hE'
+
 /-- The source `(2i)⁻¹ (i /D_T + m) γ⁺ ψ` for the twist-two quark component, tested
 against `ℓ`. Only the twist-one projection of `ψ` contributes. The transverse derivatives
 are meaningful when the transported components are differentiable, as required in
