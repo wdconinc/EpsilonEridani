@@ -41,8 +41,7 @@ transforms agree, and converge at the same indices. For a density supported in `
   integrability of the moment integrand `x ^ n * f x` on `(0, 1]`.
 * `MellinDisConvergent.of_re_le_re`, `isUpperSet_setOfPred_mellinDisConvergent`,
   `ordConnected_setOfPred_mellinDisConvergent`: convergence propagates to larger real parts, so the
-  real points of convergence form an upper set, in particular an interval;
-  `integrableOn_pow_mul_of_le` is the case of the moment integrands `x ^ n * f x`.
+  real points of convergence form an upper set, in particular an interval.
 * `mellinDis_eq_mellin_indicator`, `mellinDisConvergent_iff_mellinConvergent_indicator`: the bridge
   to Mathlib's `mellin`, for values and for convergence; `mellinDis_eq_mellin_of_support_subset`,
   `mellinDisConvergent_iff_mellinConvergent_of_support_subset` for a density supported in
@@ -167,14 +166,6 @@ theorem MellinDisConvergent.of_re_le_re {N M : ℂ} (h : MellinDisConvergent f N
   rw [mellinDisConvergent_iff_integrableOn_rpow_mul] at h ⊢
   simp only [← smul_eq_mul] at h ⊢
   exact h.rpow_smul_Ioc_of_le (by linarith)
-
-/-- Integrability of the `k`-th moment integrand on `(0, 1]` gives that of the `n`-th, for
-`k ≤ n`. -/
-theorem integrableOn_pow_mul_of_le {k n : ℕ} (hkn : k ≤ n)
-    (h : IntegrableOn (fun x => x ^ k * f x) (Ioc 0 1)) :
-    IntegrableOn (fun x => x ^ n * f x) (Ioc 0 1) :=
-  mellinDisConvergent_natCast_add_one_iff.mp <|
-    (mellinDisConvergent_natCast_add_one_iff.mpr h).of_re_le_re <| by simpa using hkn
 
 /-- The real indices at which the Mellin transform on the unit interval converges form an upper
 set. -/

@@ -27,8 +27,6 @@ photon direction `w`.
 
 * `one_sub_sq_ne_zero`: `1 - a ^ 2 ≠ 0` away from `|a| = 1`.
 * `one_sub_sq_pos`: `0 < 1 - a ^ 2` in the range `|a| < 1`.
-* `EpsilonEridani.abs_pow_mul_le_of_abs_pow_mul_le`: for `x ∈ (0, 1]` a bound on `|x ^ k * a|`
-  bounds `|x ^ n * a|` for every `n ≥ k`.
 * `EpsilonEridani.mul_mem_Icc_neg_one_one`: the interval `[-1, 1]` is closed under multiplication.
 * `EpsilonEridani.one_sub_mul_pos_of_abs_lt_of_abs_le`: `0 < 1 - a * b` when `|a| < 1` and
   `|b| ≤ 1`.
@@ -52,13 +50,6 @@ lemma one_sub_sq_pos {a : α} (h : |a| < 1) : 0 < 1 - a ^ 2 :=
   sub_pos.mpr ((sq_lt_one_iff_abs_lt_one a).mpr h)
 
 namespace EpsilonEridani
-
-/-- For `x ∈ (0, 1]`, a bound on `|x ^ k * a|` is a bound on `|x ^ n * a|` for every `n ≥ k`. -/
-lemma abs_pow_mul_le_of_abs_pow_mul_le {x a b : α} (hx : x ∈ Set.Ioc 0 1) {k n : ℕ}
-    (hkn : k ≤ n) (h : |x ^ k * a| ≤ b) : |x ^ n * a| ≤ b := by
-  refine le_trans ?_ h
-  rw [abs_mul, abs_mul, abs_of_nonneg (pow_nonneg hx.1.le n), abs_of_nonneg (pow_nonneg hx.1.le k)]
-  exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one hx.1.le hx.2 hkn) (abs_nonneg a)
 
 /-- The interval `[-1, 1]` is closed under multiplication in a linearly ordered ring. -/
 lemma mul_mem_Icc_neg_one_one {a b : α} (ha : a ∈ Set.Icc (-1) 1) (hb : b ∈ Set.Icc (-1) 1) :

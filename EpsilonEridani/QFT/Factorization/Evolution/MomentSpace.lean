@@ -65,7 +65,6 @@ here.
   (`sum_eq_one_of_isMomentSolution_of_sum_eq_zero`).
 - `isMomentSolution_momentVector` reduces an `x`-space solution to a moment-space one,
   under the assumption bundle `MomentReductionAssumptions`.
-- `IsMomentSolution.const_smul`: a constant multiple of a solution is a solution.
 
 ## iii. Conventions
 
@@ -153,15 +152,6 @@ differentiable in `τ = log Q2` with derivative the corresponding component of
 def IsMomentSolution {ι : Type} [Fintype ι] (S : DglapMomentSystem ι) (N : ℂ)
     (F : ℝ → ι → ℂ) : Prop :=
   ∀ i τ, HasDerivAt (fun s => F s i) (momentRhs S N τ (F τ) i) τ
-
-/-- A constant multiple of a solution of the moment-space system is a solution. -/
-theorem IsMomentSolution.const_smul {ι : Type} [Fintype ι] {S : DglapMomentSystem ι} {N : ℂ}
-    {F : ℝ → ι → ℂ} (hF : IsMomentSolution S N F) (a : ℂ) :
-    IsMomentSolution S N fun τ => a • F τ := by
-  intro i τ
-  have h := (hF i τ).const_mul a
-  simpa only [momentRhs_eq_smul_mulVec, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul,
-    mul_left_comm a] using h
 
 /-! ## B. Well-posedness
 

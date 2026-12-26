@@ -11,7 +11,6 @@ public import Mathlib.NumberTheory.Harmonic.Defs
 public import EpsilonEridani.Mathematics.HarmonicSum.Continuation
 import EpsilonEridani.Mathematics.Data.Nat.Choose.Sum
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.NonIntegrableExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -48,9 +47,6 @@ object.
   `C¹` on `[0, 1]`.
 * `EpsilonEridani.intervalIntegrable_of_plusOneMinus_integrand`: conversely, a test function whose
   integrand against `[1 / (1 - z)]₊` is integrable is itself integrable on `[0, 1]`.
-* `EpsilonEridani.apply_one_eq_of_ae_eq_of_plusOneMinus_integrand`: two test functions that agree
-  almost everywhere on `(0, 1]` and whose integrands against `[1 / (1 - z)]₊` are integrable agree
-  at `z = 1`.
 * `EpsilonEridani.plusFunctional_congr_ae_left`, `EpsilonEridani.plusFunctional_congr_ae_right`:
   `⟨[K]₊, φ⟩` depends only on the a.e. class of `K` on `(0, 1]`, and on the a.e. class of `φ`
   there together with the value `φ 1`. `EpsilonEridani.dependsOn_plusFunctional`,
@@ -228,20 +224,6 @@ theorem intervalIntegrable_of_plusOneMinus_integrand {φ : ℝ → ℝ}
       (ae_restrict_of_ae <| (Measure.ae_ne volume (1 : ℝ)).mono fun z hz =>
         sub_ne_zero.2 (Ne.symm hz))
   exact (hsub.add (intervalIntegrable_const (c := φ 1))).congr fun z _ => sub_add_cancel _ _
-
-/-- **Convergence against `[1 / (1 - z)]₊` fixes the value at the endpoint.** If two test functions
-agree almost everywhere on `(0, 1]` and the integrands of both against `[1 / (1 - z)]₊` are
-integrable, then they agree at `z = 1`: the difference of the integrands is almost everywhere
-`(φ 1 - ψ 1) / (1 - z)`, which is integrable only if `φ 1 = ψ 1`. -/
-theorem apply_one_eq_of_ae_eq_of_plusOneMinus_integrand {φ ψ : ℝ → ℝ}
-    (hφ : IntervalIntegrable (fun z => (1 - z)⁻¹ * (φ z - φ 1)) volume 0 1)
-    (hψ : IntervalIntegrable (fun z => (1 - z)⁻¹ * (ψ z - ψ 1)) volume 0 1)
-    (h : φ =ᵐ[volume.restrict (Ioc 0 1)] ψ) : φ 1 = ψ 1 := by
-  have hint := (intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).mp (hψ.sub hφ)
-  refine sub_eq_zero.mp (eq_zero_of_integrableOn_of_ae_eq_const_mul_sub_inv zero_lt_one hint ?_)
-  filter_upwards [ae_restrict_of_ae_restrict_of_subset Ioo_subset_Ioc_self h] with z hz
-  simp only [hz]
-  ring
 
 /-- A plus functional depends only on the almost-everywhere class of its kernel on `(0, 1]`. -/
 theorem plusFunctional_congr_ae_left {K K' : ℝ → ℝ} (φ : ℝ → ℝ)
