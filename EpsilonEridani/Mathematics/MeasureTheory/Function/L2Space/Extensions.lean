@@ -7,8 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
+import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.MeasureTheory.Function.Lp.Product
 
 /-!
@@ -112,17 +113,25 @@ theorem MemLp.sq_integral_norm_sq_le_finrank_mul_integral_integral_norm_inner_sq
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [integral_finsetSum _ fun j _ ↦ (hint i j).mul_const _]
     simp only [integral_mul_const, T]
-  have hnorm : ∫ x, ‖f x‖ ^ 2 ∂μ ≤ ∑ i, ‖T i i‖ := by
-    rw [← RCLike.norm_of_nonneg (K := 𝕜) (integral_nonneg fun x ↦ by positivity), htrace]
-    exact norm_sum_le _ _
-  calc (∫ x, ‖f x‖ ^ 2 ∂μ) ^ 2 ≤ (∑ i, ‖T i i‖) ^ 2 :=
-        pow_le_pow_left₀ (integral_nonneg fun x ↦ by positivity) hnorm 2
-    _ ≤ finrank 𝕜 E * ∑ i, ‖T i i‖ ^ 2 := by
-        simpa using sq_sum_le_card_mul_sum_sq (s := .univ) (f := fun i ↦ ‖T i i‖)
-    _ ≤ finrank 𝕜 E * ∫ x, ∫ y, ‖⟪f x, f y⟫_𝕜‖ ^ 2 ∂μ ∂μ := by
-        rw [hhs]
-        gcongr with i
-        exact Finset.single_le_sum (f := fun j ↦ ‖T i j‖ ^ 2) (fun j _ ↦ by positivity)
-          (Finset.mem_univ i)
+  -- The second moment operator: the endomorphism of `E` with matrix `T` in the basis `b`.
+  set A : Module.End 𝕜 E := Matrix.toLin b.toBasis b.toBasis (Matrix.of T) with hA
+  have hAtrace : LinearMap.trace 𝕜 E A = ((∫ x, ‖f x‖ ^ 2 ∂μ : ℝ) : 𝕜) := by
+    rw [hA, Matrix.trace_toLin_eq]
+    simp only [Matrix.trace, Matrix.diag_apply, Matrix.of_apply]
+    exact htrace.symm
+  have hAfrob : TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E E A ^ 2
+      = ∑ i, ∑ j, ‖T i j‖ ^ 2 := by
+    rw [hA, ← LinearMap.frobenius_norm_toMatrix _ b b, LinearMap.toMatrix_toLin,
+      Matrix.frobenius_norm_sq_eq_sum_norm_sq]
+    simp only [Matrix.of_apply]
+  calc (∫ x, ‖f x‖ ^ 2 ∂μ) ^ 2 = ‖LinearMap.trace 𝕜 E A‖ ^ 2 := by
+        rw [hAtrace, RCLike.norm_of_nonneg (K := 𝕜) (integral_nonneg fun x ↦ by positivity)]
+    _ ≤ (√(finrank 𝕜 E : ℝ) * TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E E A) ^ 2 :=
+        pow_le_pow_left₀ (norm_nonneg _)
+          (LinearMap.norm_trace_le_sqrt_finrank_mul_frobenius A) 2
+    _ = finrank 𝕜 E * TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E E A ^ 2 := by
+        rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg (finrank 𝕜 E))]
+    _ = finrank 𝕜 E * ∑ i, ∑ j, ‖T i j‖ ^ 2 := by rw [hAfrob]
+    _ = finrank 𝕜 E * ∫ x, ∫ y, ‖⟪f x, f y⟫_𝕜‖ ^ 2 ∂μ ∂μ := by rw [hhs]
 
 end MeasureTheory
